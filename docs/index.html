@@ -58,11 +58,12 @@ td input{width:110px;font-size:14px}td input.memo{width:160px}
   <section><div class="tiles" id="tiles"></div></section>
 </div>
 
-<div class="note">과거 하락장 72일 백테스트에서 나온 조합을 추적하는 표이고, 앞으로의 수익을 보장하지 않습니다. 손절 규칙이 없고 백테스트 최악 1건은 −26%였습니다. 실제 주문은 업비트 호가 단위에 맞춰 목표가 한 틱 위로 넣으세요.</div>
+<div class="note">과거 하락장 72일 백테스트에서 나온 조합을 추적하는 표이고, 앞으로의 수익을 보장하지 않습니다. 손절 규칙이 없고, 백테스트 최악 1건은 −26%, 최대 낙폭은 약 −20%였습니다. 24시간 안에 50% 이상 급등했다가 고점에서 25% 이상 빠진 코인은 기본으로 제외하지만, 이걸 빼도 큰 손실은 나올 수 있습니다. 실제 주문은 업비트 호가 단위에 맞춰 목표가 한 틱 위로 넣으세요.</div>
 
 <h2>날짜별 기록</h2>
 <div class="bar">
-  <label><input type="checkbox" id="hideWarn" checked> 투자유의 숨기기</label>
+  <label><input type="checkbox" id="hideWarn" checked> 투자유의 제외</label>
+  <label><input type="checkbox" id="hideSpike" checked> 급등 후 하락 제외</label>
   <label>왕복 비용 % <input id="cost" type="number" step="0.05" value="0.2" style="width:80px"></label>
   <button id="copy">CSV 내려받기</button><span id="copied" class="sub"></span><a class="sub" href="https://github.com/valetta3825/night-dip/actions/workflows/update.yml">수동 갱신(관리자)</a>
 </div>
@@ -85,21 +86,21 @@ let ROWS=[],STATUS=null;
 const res=(r,c)=>r.hit?TP-c:(r.done&&r.last!=null?(r.last/r.entry-1)*100-c:null);
 function render(){
   const cost=parseFloat($('#cost').value)||0,hide=$('#hideWarn').checked,today=kst().slice(0,10);
-  const rows=ROWS.filter(r=>!(hide&&r.warn));
+  const noSpike=$('#hideSpike').checked,rows=ROWS.filter(r=>!(hide&&r.warn)&&!(noSpike&&r.spike)),cut=ROWS.filter(r=>r.date===today&&!rows.includes(r));
   let cur='',html='';
   for(const r of rows){
     if(r.date!==cur){cur=r.date;html+=`<tr class="d"><td colspan="11">${esc(cur)} 01:00 · ${rows.filter(z=>z.date===cur).length}건</td></tr>`}
     const k=r.date+'|'+r.market,s=store[k]||{},v=res(r,cost);
     const st=r.hit?`<span class="tag hit">도달 ${esc(r.hit.slice(5,10))} ${esc(r.hit.slice(11,13))}~${esc(addH(r.hit,4).slice(11,13))}시</span>`:r.done?'<span class="tag miss">미도달</span>':`<span class="tag open">진행 중 ${r.n*4}/24h</span>`;
     const out=v!=null?`<span class="${v>=0?'pos':'neg'}">${pct(v)}</span>`:(r.live?`<span class="sub">평가 ${pct((r.live/r.entry-1)*100-cost)}</span>`:'');
-    html+=`<tr class="${r.date===today?'t':''}"><td>${esc(r.date)}</td><td>${esc(r.name)} <span class="sub">${esc(r.market.slice(4))}</span>${r.warn?'<span class="warn">유의</span>':''}</td>
+    html+=`<tr class="${r.date===today?'t':''}"><td>${esc(r.date)}</td><td>${esc(r.name)} <span class="sub">${esc(r.market.slice(4))}</span>${r.warn?'<span class="warn">유의</span>':''}${r.spike?`<span class="warn">급등 후 하락 (+${Math.round(r.up)}% → ${Math.round(r.off)}%)</span>`:''}</td>
 <td class="n neg">${pct(r.drop)}</td><td class="n">${fmt(r.entry)}</td><td class="n"><b>${fmt(r.target)}</b></td><td class="n">${r.check!=null?fmt(r.check)+' <span class="sub">'+esc(r.checkAt||'')+'</span>':''}</td>
 <td>${st}</td><td class="n">${r.maxHi!=null?fmt(r.maxHi)+' <span class="sub">'+pct((r.maxHi/r.entry-1)*100)+'</span>':''}</td><td class="n">${out}</td>
 <td><input data-k="${esc(k)}" data-f="buy" value="${esc(s.buy)}" placeholder="매수가" inputmode="decimal"></td><td><input class="memo" data-k="${esc(k)}" data-f="memo" value="${esc(s.memo)}" placeholder="메모"></td></tr>`;
   }
   $('#tbl tbody').innerHTML=html||'<tr><td colspan="11" class="sub">아직 기록이 없습니다.</td></tr>';
   const tr=rows.filter(r=>r.date===today);
-  $('#today').innerHTML=`<h3>${esc(today)} 01:00 기준</h3><div class="big">${tr.length?tr.length+'개 코인':STATUS&&STATUS.updatedAt>=today+'T01'?'신호 없음':'갱신 전'}</div>`+(tr.length?'<ul>'+tr.map(r=>`<li>${esc(r.name)} ${pct(r.drop)} · 기준가 <b>${fmt(r.entry)}</b> → 목표가 <b>${fmt(r.target)}</b></li>`).join('')+'</ul>':`<p>${STATUS&&STATUS.updatedAt>=today+'T01'?'오늘은 조건에 맞는 코인이 없습니다.':'오늘 01:00 봉이 아직 반영되지 않았습니다. 신호가 없다는 뜻이 아닙니다.'}</p>`);
+  $('#today').innerHTML=`<h3>${esc(today)} 01:00 기준</h3><div class="big">${tr.length?tr.length+'개 코인':STATUS&&STATUS.updatedAt>=today+'T01'?'신호 없음':'갱신 전'}</div>`+(tr.length?'<ul>'+tr.map(r=>`<li>${esc(r.name)} ${pct(r.drop)} · 기준가 <b>${fmt(r.entry)}</b> → 목표가 <b>${fmt(r.target)}</b></li>`).join('')+'</ul>':`<p>${STATUS&&STATUS.updatedAt>=today+'T01'?'오늘은 조건에 맞는 코인이 없습니다.':'오늘 01:00 봉이 아직 반영되지 않았습니다. 신호가 없다는 뜻이 아닙니다.'}</p>`)+(cut.length?`<p>제외된 종목: ${cut.map(r=>esc(r.name)+(r.spike?' (급등 후 하락)':' (투자유의)')).join(', ')}</p>`:'');
   const fin=rows.filter(r=>r.done),rs=fin.map(r=>res(r,cost)),by={};
   fin.forEach((r,i)=>(by[r.date]=by[r.date]||[]).push(rs[i]));
   let eq=1,pk=1,mdd=0;for(const d of Object.keys(by).sort()){const m=by[d].reduce((a,b)=>a+b,0)/by[d].length;eq*=1+m/100;pk=Math.max(pk,eq);mdd=Math.min(mdd,eq/pk-1)}
@@ -108,9 +109,9 @@ function render(){
   $('#tiles').innerHTML=T('+3% 도달률',fin.length?(hits/fin.length*100).toFixed(1)+'%':'-')+T('완료 신호',fin.length+'건')+T('건당 평균',pct(avg),avg>=0?'pos':'neg')+T('최악 1건',rs.length?pct(Math.min(...rs)):'-','neg')+T('누적 (날짜별 균등)',pct((eq-1)*100),eq>=1?'pos':'neg')+T('최대 낙폭',pct(mdd*100),'neg');
 }
 $('#tbl').addEventListener('change',e=>{const el=e.target;if(!el.dataset.k)return;const k=el.dataset.k;store[k]=store[k]||{};store[k][el.dataset.f]=el.value;save()});
-$('#hideWarn').onchange=render;$('#cost').onchange=render;
+$('#hideWarn').onchange=render;$('#hideSpike').onchange=render;$('#cost').onchange=render;
 $('#copy').onclick=async()=>{const c=parseFloat($('#cost').value)||0;const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const L=[['신호일','마켓','코인','하락률','기준가','목표가','확인가','상태','도달구간','24h최고','결과','내매수가','내메모','투자유의'].join(',')].concat(ROWS.map(r=>{const s=store[r.date+'|'+r.market]||{},v=res(r,c);return[r.date,r.market,q(r.name),r.drop.toFixed(2),r.entry,r.target.toFixed(6),r.check??'',r.hit?'도달':r.done?'미도달':'진행중',r.hit??'',r.maxHi??'',v!=null?v.toFixed(2):'',q(s.buy),q(s.memo),r.warn?'Y':''].join(',')}));
+  const L=[['신호일','마켓','코인','하락률','기준가','목표가','확인가','상태','도달구간','24h최고','결과','내매수가','내메모','투자유의','급등후하락'].join(',')].concat(ROWS.map(r=>{const s=store[r.date+'|'+r.market]||{},v=res(r,c);return[r.date,r.market,q(r.name),r.drop.toFixed(2),r.entry,r.target.toFixed(6),r.check??'',r.hit?'도달':r.done?'미도달':'진행중',r.hit??'',r.maxHi??'',v!=null?v.toFixed(2):'',q(s.buy),q(s.memo),r.warn?'Y':'',r.spike?'Y':''].join(',')}));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\n')],{type:'text/csv'}));a.download='night_dip_'+kst().slice(0,10)+'.csv';a.click()};
 render();
 const load=async()=>{

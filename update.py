@@ -4,6 +4,7 @@
 import json, os, time, urllib.request, urllib.error, datetime as dt
 
 DROP, TP = -7.0, 3.0
+SPIKE_UP, SPIKE_OFF = 50.0, -25.0  # 24시간 안에 +50% 이상 급등 후 고점 대비 -25% 이상이면 '급등 후 하락'
 STABLE = {'KRW-USDT', 'KRW-USDC', 'KRW-RLUSD', 'KRW-USD1', 'KRW-USDS', 'KRW-USDE'}
 API = 'https://api.upbit.com/v1'
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'docs', 'data.json')
@@ -56,6 +57,9 @@ def main():
             if drop > DROP: continue
             entry = k['trade_price']
             target = float('%.6g' % (entry * (1 + TP / 100)))
+            pre = [idx[q] for q in (S(P(t) - dt.timedelta(hours=4 * i)) for i in range(5, -1, -1)) if q in idx]
+            base, peak = pre[0]['opening_price'], max(q['high_price'] for q in pre)
+            up, off = (peak / base - 1) * 100, (entry / peak - 1) * 100
             hit = mx = last = None; n = 0
             for h in range(6):
                 kt = end + dt.timedelta(hours=4 * h)
@@ -67,7 +71,8 @@ def main():
                     if hit is None and q['high_price'] >= target: hit = S(kt)
             days.setdefault(end.strftime('%Y-%m-%d'), []).append(dict(
                 market=x['market'], name=x['korean_name'], warn=warn, drop=round(drop, 3),
-                entry=entry, target=target, hit=hit, maxHi=mx, last=last,
+                entry=entry, target=target, up=round(up, 1), off=round(off, 1),
+                spike=up >= SPIKE_UP and off <= SPIKE_OFF, hit=hit, maxHi=mx, last=last,
                 done=hit is not None or n == 6, n=n))
     today = now.strftime('%Y-%m-%d')
     want = sorted({s['market'] for v in days.values() for s in v if not s['done']}
@@ -81,6 +86,7 @@ def main():
         prev = {s['market']: s for s in merged.get(d, [])}
         for s in sigs:
             p = prev.get(s['market'], {})
+            if p.get('spike'): s['spike'], s['up'], s['off'] = True, p['up'], p['off']  # 조회 범위 끝에서 판정이 풀리지 않게
             if p.get('check') is not None:
                 s['check'], s['checkAt'] = p['check'], p.get('checkAt')
             elif d == today and nows[11:13] in ('01', '02') and s['market'] in tick:
