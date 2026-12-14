@@ -50,7 +50,7 @@ td input{width:110px;font-size:14px}td input.memo{width:160px}
 <body>
 <main>
 <h1>새벽 1시 −7% 매수 시트</h1>
-<p class="sub">밤 9시~새벽 1시 4시간봉이 −7% 이상 빠진 업비트 원화 코인을 01:00 종가로 사서 +3% 지정가로 파는 시나리오를 매일 기록합니다. 24시간 안에 닿지 않으면 다음 날 01:00 가격으로 정리한 것으로 계산합니다. 데이터는 4시간마다(01:10, 05:10 …) 자동으로 갱신되며, GitHub 사정으로 몇 분에서 수십 분 늦을 수 있습니다.</p>
+<p class="sub">밤 9시~새벽 1시 4시간봉이 −7% 이상 빠진 업비트 원화 코인을 01:00 종가로 사서 +3% 지정가로 파는 시나리오를 매일 기록합니다. 24시간 안에 닿지 않으면 다음 날 01:00 가격으로 정리한 것으로 계산합니다. 데이터는 새벽 1시대와 이후 4시간마다 자동 갱신을 시도합니다. GitHub 사정으로 늦거나 빠질 수 있으니 아래 마지막 갱신 시각을 꼭 확인하세요.</p>
 <p id="msg">불러오는 중…</p>
 
 <div class="hero">
@@ -64,7 +64,7 @@ td input{width:110px;font-size:14px}td input.memo{width:160px}
 <div class="bar">
   <label><input type="checkbox" id="hideWarn" checked> 투자유의 숨기기</label>
   <label>왕복 비용 % <input id="cost" type="number" step="0.05" value="0.2" style="width:80px"></label>
-  <button id="copy">CSV 내려받기</button><span id="copied" class="sub"></span>
+  <button id="copy">CSV 내려받기</button><span id="copied" class="sub"></span><a class="sub" href="https://github.com/valetta3825/night-dip/actions/workflows/update.yml">수동 갱신(관리자)</a>
 </div>
 <div class="scroll"><table id="tbl"><thead><tr>
 <th>신호일</th><th>코인</th><th class="n">4h 하락</th><th class="n">기준가(01:00)</th><th class="n">+3% 목표가</th><th class="n">01시 확인가</th><th>상태</th><th class="n">24h 최고</th><th class="n">결과</th><th>내 매수가</th><th>내 메모</th>
@@ -99,7 +99,7 @@ function render(){
   }
   $('#tbl tbody').innerHTML=html||'<tr><td colspan="11" class="sub">아직 기록이 없습니다.</td></tr>';
   const tr=rows.filter(r=>r.date===today);
-  $('#today').innerHTML=`<h3>${esc(today)} 01:00 기준</h3><div class="big">${tr.length?tr.length+'개 코인':'신호 없음'}</div>`+(tr.length?'<ul>'+tr.map(r=>`<li>${esc(r.name)} ${pct(r.drop)} · 기준가 <b>${fmt(r.entry)}</b> → 목표가 <b>${fmt(r.target)}</b></li>`).join('')+'</ul>':`<p>${STATUS&&STATUS.updatedAt>=today+'T01'?'오늘은 조건에 맞는 코인이 없습니다.':'오늘 01:10 갱신 전입니다.'}</p>`);
+  $('#today').innerHTML=`<h3>${esc(today)} 01:00 기준</h3><div class="big">${tr.length?tr.length+'개 코인':STATUS&&STATUS.updatedAt>=today+'T01'?'신호 없음':'갱신 전'}</div>`+(tr.length?'<ul>'+tr.map(r=>`<li>${esc(r.name)} ${pct(r.drop)} · 기준가 <b>${fmt(r.entry)}</b> → 목표가 <b>${fmt(r.target)}</b></li>`).join('')+'</ul>':`<p>${STATUS&&STATUS.updatedAt>=today+'T01'?'오늘은 조건에 맞는 코인이 없습니다.':'오늘 01:00 봉이 아직 반영되지 않았습니다. 신호가 없다는 뜻이 아닙니다.'}</p>`);
   const fin=rows.filter(r=>r.done),rs=fin.map(r=>res(r,cost)),by={};
   fin.forEach((r,i)=>(by[r.date]=by[r.date]||[]).push(rs[i]));
   let eq=1,pk=1,mdd=0;for(const d of Object.keys(by).sort()){const m=by[d].reduce((a,b)=>a+b,0)/by[d].length;eq*=1+m/100;pk=Math.max(pk,eq);mdd=Math.min(mdd,eq/pk-1)}
@@ -113,13 +113,14 @@ $('#copy').onclick=async()=>{const c=parseFloat($('#cost').value)||0;const q=v=>
   const L=[['신호일','마켓','코인','하락률','기준가','목표가','확인가','상태','도달구간','24h최고','결과','내매수가','내메모','투자유의'].join(',')].concat(ROWS.map(r=>{const s=store[r.date+'|'+r.market]||{},v=res(r,c);return[r.date,r.market,q(r.name),r.drop.toFixed(2),r.entry,r.target.toFixed(6),r.check??'',r.hit?'도달':r.done?'미도달':'진행중',r.hit??'',r.maxHi??'',v!=null?v.toFixed(2):'',q(s.buy),q(s.memo),r.warn?'Y':''].join(',')}));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\n')],{type:'text/csv'}));a.download='night_dip_'+kst().slice(0,10)+'.csv';a.click()};
 render();
-(async()=>{
-  try{const r=await fetch('data.json?t='+Date.now());const j=await r.json();STATUS=j;
+const load=async()=>{
+  try{const r=await fetch('data.json?t='+Date.now());if(!r.ok)throw new Error(r.status);const j=await r.json();if(STATUS&&STATUS.updatedAt===j.updatedAt)return;STATUS=j;
     ROWS=[];for(const [d,sigs] of Object.entries(j.days||{}))for(const s of sigs)ROWS.push({...s,date:d});
     ROWS.sort((a,b)=>b.date.localeCompare(a.date)||a.drop-b.drop);render();
     $('#msg').textContent=`마지막 갱신 ${j.updatedAt.replace('T',' ').slice(0,16)} KST · 기록 ${ROWS.length}건`;
   }catch(e){$('#msg').textContent='데이터를 불러오지 못했습니다: '+e.message}
-})();
+};
+load();setInterval(load,60000);
 }
 </script>
 </body>
