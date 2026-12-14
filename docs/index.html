@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>새벽 1시 −7% 매수 시트</title>
+<meta name="claude:search" content="업비트 원화마켓에서 밤 9시~새벽 1시 4시간봉이 7% 넘게 빠진 코인을 매일 기록하고, 새벽 1시 가격 대비 +3% 목표가 도달 여부를 추적하는 시트입니다. 날짜별 신호 표, 도달률과 누적 성과 수치, 개인 매수가와 메모 입력란이 있습니다. 매매 일지, 백테스트 추적표와 비슷합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--sub:light-dark(#5a6470,#9aa5b1);--line:light-dark(#e4e7eb,#2a3138);--card:light-dark(#f6f7f9,#171c22);--key:#ffd84a;--pos:light-dark(#11804a,#4fd08b);--neg:light-dark(#c0392b,#ff7a6b);--blue:light-dark(#1f5fa8,#7fb2ff);--today:light-dark(#fff6cf,#2b2611)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 16px 60px}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.08;margin:0 0 10px;font-weight:700}
+h2{font-size:20px;margin:36px 0 12px}
+p{margin:6px 0}.sub{color:var(--sub);font-size:14px}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:stretch}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.today{background:var(--key);color:#101418;border-radius:10px;padding:18px 20px}
+.today h3{margin:0 0 8px;font-size:15px;font-weight:600}
+.today .big{font-size:34px;font-weight:700;line-height:1.1}
+.today ul{list-style:none;padding:0;margin:10px 0 0}.today li{padding:6px 0;border-top:1px solid rgba(0,0,0,.15);font-size:15px}
+.today b{font-variant-numeric:tabular-nums}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.tile{background:var(--card);border-radius:10px;padding:12px 14px}
+.tile .k{font-size:13px;color:var(--sub)}.tile .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--blue);background:transparent;color:var(--blue);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+label{font-size:15px;color:var(--sub);display:flex;align-items:center;gap:6px;min-height:44px}
+input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+input[type=checkbox]{width:20px;height:20px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 9px;text-align:left;white-space:nowrap}
+th{background:var(--card);font-weight:600;color:var(--sub)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.d td{background:var(--card);font-weight:600}
+tr.t td{background:var(--today)}
+.pos{color:var(--pos);font-weight:700}.neg{color:var(--neg);font-weight:700}
+.tag{display:inline-block;font-size:13px;padding:1px 7px;border-radius:5px;font-weight:600}
+.hit{background:light-dark(#e2f5ea,#123524);color:var(--pos)}.miss{background:light-dark(#fde8e5,#3a1714);color:var(--neg)}.open{background:light-dark(#e6effb,#152640);color:var(--blue)}.warn{color:var(--neg);font-size:12px;margin-left:4px}
+td input{width:110px;font-size:14px}td input.memo{width:160px}
+.note{border-left:4px solid var(--key);padding:8px 14px;background:var(--card);border-radius:0 8px 8px 0;font-size:14px;margin:18px 0}
+#msg{font-size:14px;color:var(--sub)}
+</style>
+</head>
+<body>
+<main>
+<h1>새벽 1시 −7% 매수 시트</h1>
+<p class="sub">밤 9시~새벽 1시 4시간봉이 −7% 이상 빠진 업비트 원화 코인을 01:00 종가로 사서 +3% 지정가로 파는 시나리오를 매일 기록합니다. 24시간 안에 닿지 않으면 다음 날 01:00 가격으로 정리한 것으로 계산합니다. 데이터는 4시간마다(01:10, 05:10 …) 자동으로 갱신되며, GitHub 사정으로 몇 분에서 수십 분 늦을 수 있습니다.</p>
+<p id="msg">불러오는 중…</p>
+
+<div class="hero">
+  <section class="today" id="today"><h3>오늘 신호</h3><div class="big">—</div></section>
+  <section><div class="tiles" id="tiles"></div></section>
+</div>
+
+<div class="note">과거 하락장 72일 백테스트에서 나온 조합을 추적하는 표이고, 앞으로의 수익을 보장하지 않습니다. 손절 규칙이 없고 백테스트 최악 1건은 −26%였습니다. 실제 주문은 업비트 호가 단위에 맞춰 목표가 한 틱 위로 넣으세요.</div>
+
+<h2>날짜별 기록</h2>
+<div class="bar">
+  <label><input type="checkbox" id="hideWarn" checked> 투자유의 숨기기</label>
+  <label>왕복 비용 % <input id="cost" type="number" step="0.05" value="0.2" style="width:80px"></label>
+  <button id="copy">CSV 내려받기</button><span id="copied" class="sub"></span>
+</div>
+<div class="scroll"><table id="tbl"><thead><tr>
+<th>신호일</th><th>코인</th><th class="n">4h 하락</th><th class="n">기준가(01:00)</th><th class="n">+3% 목표가</th><th class="n">01시 확인가</th><th>상태</th><th class="n">24h 최고</th><th class="n">결과</th><th>내 매수가</th><th>내 메모</th>
+</tr></thead><tbody></tbody></table></div>
+<p class="sub">내 매수가와 메모는 지금 쓰는 브라우저에만 저장되고 다른 사람에게 보이지 않습니다. 결과는 목표 도달 시 +3%, 미도달 시 24시간 뒤 가격 기준이며 비용을 뺀 값입니다. 진행 중인 신호는 마지막 갱신 때 가격으로 평가합니다.</p>
+</main>
+<script>
+{
+const TP=3,KEY='nightDipSheet_v1',$=s=>document.querySelector(s);
+let store={};try{store=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kst=()=>new Date(Date.now()+9*3600e3).toISOString();
+const fmt=p=>{if(p==null||isNaN(p))return'';const a=Math.abs(p),d=a>=1000?0:a>=100?1:a>=10?2:a>=1?3:a>=0.1?4:6;return Number(p).toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d})};
+const pct=v=>v==null||isNaN(v)?'':(v>0?'+':'')+v.toFixed(2)+'%';
+const addH=(iso,h)=>{const d=new Date(iso+'Z');d.setUTCHours(d.getUTCHours()+h);return d.toISOString().slice(0,19)};
+let ROWS=[],STATUS=null;
+const res=(r,c)=>r.hit?TP-c:(r.done&&r.last!=null?(r.last/r.entry-1)*100-c:null);
+function render(){
+  const cost=parseFloat($('#cost').value)||0,hide=$('#hideWarn').checked,today=kst().slice(0,10);
+  const rows=ROWS.filter(r=>!(hide&&r.warn));
+  let cur='',html='';
+  for(const r of rows){
+    if(r.date!==cur){cur=r.date;html+=`<tr class="d"><td colspan="11">${esc(cur)} 01:00 · ${rows.filter(z=>z.date===cur).length}건</td></tr>`}
+    const k=r.date+'|'+r.market,s=store[k]||{},v=res(r,cost);
+    const st=r.hit?`<span class="tag hit">도달 ${esc(r.hit.slice(5,10))} ${esc(r.hit.slice(11,13))}~${esc(addH(r.hit,4).slice(11,13))}시</span>`:r.done?'<span class="tag miss">미도달</span>':`<span class="tag open">진행 중 ${r.n*4}/24h</span>`;
+    const out=v!=null?`<span class="${v>=0?'pos':'neg'}">${pct(v)}</span>`:(r.live?`<span class="sub">평가 ${pct((r.live/r.entry-1)*100-cost)}</span>`:'');
+    html+=`<tr class="${r.date===today?'t':''}"><td>${esc(r.date)}</td><td>${esc(r.name)} <span class="sub">${esc(r.market.slice(4))}</span>${r.warn?'<span class="warn">유의</span>':''}</td>
+<td class="n neg">${pct(r.drop)}</td><td class="n">${fmt(r.entry)}</td><td class="n"><b>${fmt(r.target)}</b></td><td class="n">${r.check!=null?fmt(r.check)+' <span class="sub">'+esc(r.checkAt||'')+'</span>':''}</td>
+<td>${st}</td><td class="n">${r.maxHi!=null?fmt(r.maxHi)+' <span class="sub">'+pct((r.maxHi/r.entry-1)*100)+'</span>':''}</td><td class="n">${out}</td>
+<td><input data-k="${esc(k)}" data-f="buy" value="${esc(s.buy)}" placeholder="매수가" inputmode="decimal"></td><td><input class="memo" data-k="${esc(k)}" data-f="memo" value="${esc(s.memo)}" placeholder="메모"></td></tr>`;
+  }
+  $('#tbl tbody').innerHTML=html||'<tr><td colspan="11" class="sub">아직 기록이 없습니다.</td></tr>';
+  const tr=rows.filter(r=>r.date===today);
+  $('#today').innerHTML=`<h3>${esc(today)} 01:00 기준</h3><div class="big">${tr.length?tr.length+'개 코인':'신호 없음'}</div>`+(tr.length?'<ul>'+tr.map(r=>`<li>${esc(r.name)} ${pct(r.drop)} · 기준가 <b>${fmt(r.entry)}</b> → 목표가 <b>${fmt(r.target)}</b></li>`).join('')+'</ul>':`<p>${STATUS&&STATUS.updatedAt>=today+'T01'?'오늘은 조건에 맞는 코인이 없습니다.':'오늘 01:10 갱신 전입니다.'}</p>`);
+  const fin=rows.filter(r=>r.done),rs=fin.map(r=>res(r,cost)),by={};
+  fin.forEach((r,i)=>(by[r.date]=by[r.date]||[]).push(rs[i]));
+  let eq=1,pk=1,mdd=0;for(const d of Object.keys(by).sort()){const m=by[d].reduce((a,b)=>a+b,0)/by[d].length;eq*=1+m/100;pk=Math.max(pk,eq);mdd=Math.min(mdd,eq/pk-1)}
+  const hits=fin.filter(r=>r.hit).length,avg=rs.length?rs.reduce((a,b)=>a+b,0)/rs.length:0;
+  const T=(k,v,c='')=>`<div class="tile"><div class="k">${k}</div><div class="v ${c}">${v}</div></div>`;
+  $('#tiles').innerHTML=T('+3% 도달률',fin.length?(hits/fin.length*100).toFixed(1)+'%':'-')+T('완료 신호',fin.length+'건')+T('건당 평균',pct(avg),avg>=0?'pos':'neg')+T('최악 1건',rs.length?pct(Math.min(...rs)):'-','neg')+T('누적 (날짜별 균등)',pct((eq-1)*100),eq>=1?'pos':'neg')+T('최대 낙폭',pct(mdd*100),'neg');
+}
+$('#tbl').addEventListener('change',e=>{const el=e.target;if(!el.dataset.k)return;const k=el.dataset.k;store[k]=store[k]||{};store[k][el.dataset.f]=el.value;save()});
+$('#hideWarn').onchange=render;$('#cost').onchange=render;
+$('#copy').onclick=async()=>{const c=parseFloat($('#cost').value)||0;const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const L=[['신호일','마켓','코인','하락률','기준가','목표가','확인가','상태','도달구간','24h최고','결과','내매수가','내메모','투자유의'].join(',')].concat(ROWS.map(r=>{const s=store[r.date+'|'+r.market]||{},v=res(r,c);return[r.date,r.market,q(r.name),r.drop.toFixed(2),r.entry,r.target.toFixed(6),r.check??'',r.hit?'도달':r.done?'미도달':'진행중',r.hit??'',r.maxHi??'',v!=null?v.toFixed(2):'',q(s.buy),q(s.memo),r.warn?'Y':''].join(',')}));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\n')],{type:'text/csv'}));a.download='night_dip_'+kst().slice(0,10)+'.csv';a.click()};
+render();
+(async()=>{
+  try{const r=await fetch('data.json?t='+Date.now());const j=await r.json();STATUS=j;
+    ROWS=[];for(const [d,sigs] of Object.entries(j.days||{}))for(const s of sigs)ROWS.push({...s,date:d});
+    ROWS.sort((a,b)=>b.date.localeCompare(a.date)||a.drop-b.drop);render();
+    $('#msg').textContent=`마지막 갱신 ${j.updatedAt.replace('T',' ').slice(0,16)} KST · 기록 ${ROWS.length}건`;
+  }catch(e){$('#msg').textContent='데이터를 불러오지 못했습니다: '+e.message}
+})();
+}
+</script>
+</body>
+</html>
