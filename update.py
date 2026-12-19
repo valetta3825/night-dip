@@ -30,6 +30,32 @@ P = lambda s: dt.datetime.strptime(s, '%Y-%m-%dT%H:%M:%S')
 S = lambda t: t.strftime('%Y-%m-%dT%H:%M:%S')
 
 
+def real(m, end, idx, now):
+    """01:10 가격에 샀다고 보고, 그 뒤 체결된 고가로만 +3% 도달을 판정한다(01시 직후 급등 제외)."""
+    e10 = end + dt.timedelta(minutes=10)
+    if now < e10: return None
+    to = (end + dt.timedelta(hours=-5)).strftime('%Y-%m-%dT%H:%M:%SZ')  # KST end+4h → UTC
+    c = get(f"{API}/candles/minutes/5?market={m}&to={to}&count=48")[::-1]
+    time.sleep(0.11)
+    pre = [k for k in c if k['candle_date_time_kst'] < S(e10)]
+    post = [k for k in c if k['candle_date_time_kst'] >= S(e10)]
+    if not pre: return None
+    e = pre[-1]['trade_price']
+    tgt = float('%.6g' % (e * (1 + TP / 100)))
+    hit = mx = None; last = e; n = 0
+    def see(k, t):
+        nonlocal hit, mx, last
+        mx = max(mx or 0, k['high_price']); last = k['trade_price']
+        if hit is None and k['high_price'] >= tgt: hit = t
+    for k in post: see(k, k['candle_date_time_kst'])
+    for h in range(1, 6):
+        kt = end + dt.timedelta(hours=4 * h)
+        if kt + dt.timedelta(hours=4) > now: break
+        n += 1
+        if S(kt) in idx: see(idx[S(kt)], S(kt))
+    return dict(rEntry=e, rTarget=tgt, rHit=hit, rMax=mx, rLast=last, rDone=hit is not None or n == 5)
+
+
 def main():
     old = {'days': {}}
     if os.path.exists(OUT):
@@ -38,7 +64,8 @@ def main():
     nows = S(now)
     mk = [x for x in get(API + '/market/all?isDetails=true')
           if x['market'].startswith('KRW-') and x['market'] not in STABLE]
-    days = {}
+    days = {}; cand = []
+    oldmap = {(d, z['market']): z for d, v in old.get('days', {}).items() for z in v}
     for x in mk:
         try:
             c = get(f"{API}/candles/minutes/240?market={x['market']}&count=200")
@@ -52,14 +79,17 @@ def main():
             t = k['candle_date_time_kst']
             if t[11:13] != '21': continue
             end = P(t) + dt.timedelta(hours=4)
-            if end > now: continue
             drop = (k['trade_price'] / k['opening_price'] - 1) * 100
             if drop > DROP: continue
             entry = k['trade_price']
-            target = float('%.6g' % (entry * (1 + TP / 100)))
             pre = [idx[q] for q in (S(P(t) - dt.timedelta(hours=4 * i)) for i in range(5, -1, -1)) if q in idx]
             base, peak = pre[0]['opening_price'], max(q['high_price'] for q in pre)
             up, off = (peak / base - 1) * 100, (entry / peak - 1) * 100
+            if end > now:  # 아직 진행 중인 21시 봉 = 다음 01시 후보
+                cand.append(dict(market=x['market'], name=x['korean_name'], warn=warn, drop=round(drop, 2),
+                                 price=entry, spike=up >= SPIKE_UP and off <= SPIKE_OFF))
+                continue
+            target = float('%.6g' % (entry * (1 + TP / 100)))
             hit = mx = last = None; n = 0
             for h in range(6):
                 kt = end + dt.timedelta(hours=4 * h)
@@ -69,13 +99,19 @@ def main():
                 if q:
                     mx = max(mx or 0, q['high_price']); last = q['trade_price']
                     if hit is None and q['high_price'] >= target: hit = S(kt)
-            days.setdefault(end.strftime('%Y-%m-%d'), []).append(dict(
+            d = end.strftime('%Y-%m-%d'); p = oldmap.get((d, x['market']), {})
+            if p.get('rDone'):
+                r = {q: p.get(q) for q in ('rEntry', 'rTarget', 'rHit', 'rMax', 'rLast', 'rDone')}
+            else:
+                try: r = real(x['market'], end, idx, now) or {}
+                except Exception: r = {}
+            days.setdefault(d, []).append(dict(**r,
                 market=x['market'], name=x['korean_name'], warn=warn, drop=round(drop, 3),
                 entry=entry, target=target, up=round(up, 1), off=round(off, 1),
                 spike=up >= SPIKE_UP and off <= SPIKE_OFF, hit=hit, maxHi=mx, last=last,
                 done=hit is not None or n == 6, n=n))
     today = now.strftime('%Y-%m-%d')
-    want = sorted({s['market'] for v in days.values() for s in v if not s['done']}
+    want = sorted({s['market'] for v in days.values() for s in v if not s.get('rDone')}
                   | {s['market'] for s in days.get(today, [])})
     tick = {}
     for i in range(0, len(want), 50):
@@ -91,11 +127,12 @@ def main():
                 s['check'], s['checkAt'] = p['check'], p.get('checkAt')
             elif d == today and nows[11:13] in ('01', '02') and s['market'] in tick:
                 s['check'], s['checkAt'] = tick[s['market']], nows[11:16]  # 01:10 무렵 실제 가격
-            if not s['done'] and s['market'] in tick:
+            if not s.get('rDone') and s['market'] in tick:
                 s['live'] = tick[s['market']]
         sigs.sort(key=lambda s: s['drop'])
         merged[d] = sigs
-    json.dump({'updatedAt': nows, 'markets': len(mk), 'days': dict(sorted(merged.items()))},
+    cand.sort(key=lambda z: z['drop'])
+    json.dump({'updatedAt': nows, 'markets': len(mk), 'cand': {'at': nows, 'list': cand} if nows[11:13] in ('21', '22', '23', '00') else None, 'days': dict(sorted(merged.items()))},
               open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
     print(nows, 'markets', len(mk), 'today', len(days.get(today, [])))
 
