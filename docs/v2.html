@@ -52,11 +52,6 @@ td input{width:110px;font-size:14px}td input.memo{width:160px}
 <h1>밤 0~3시 눌림 1종목 시트</h1>
 <p class="sub">0·1·2·3시 정각마다, 직전 4시간 동안 −7% 넘게 빠지고 24시간 거래대금이 5억 원 이상인 업비트 원화 코인을 찾습니다. 그중 직전 4시간 거래량이 평소보다 가장 덜 늘어난 코인 1개를 그 시각 시가로 샀다고 보고, 익절 +5%·손절 −7%·최대 24시간으로 추적합니다. 들고 있는 동안 나온 신호는 건너뜁니다. 투자유의 코인은 1순위에서 뺍니다. <a href="index.html">새벽 1시 시트로</a></p>
 <p id="msg">불러오는 중…</p>
-<div class="hero">
-  <section class="today" id="today"><h3>지금 1순위</h3><div class="big">—</div></section>
-  <section><div class="tiles" id="tiles"></div></section>
-</div>
-<div class="note">11~12월 백테스트에서는 1순위의 익절 비율이 71%였습니다. 하지만 2026년 1년 전체로는 55%, 2022년에는 43%였습니다. 손익분기는 약 59%입니다. 알트 7일 중간값이 −8.7% 이하인 장에서는 2026년 승률이 68%였고, 그보다 높은 장에서는 본전 아래였습니다. 손절가는 반드시 걸어 두세요. 실제 주문은 업비트 호가 단위에 맞춰 넣으셔야 합니다.</div>
 <h2>내 매매 기록</h2>
 <div class="bar"><button id="add">+ 기록 추가</button><label>왕복 비용 % <input id="cost" type="number" step="0.05" value="0.1" style="width:80px"></label></div>
 <div class="scroll"><table id="led"><thead><tr><th>매수 시각</th><th>코인</th><th>매수가</th><th class="n">익절가 +5%</th><th class="n">손절가 −7%</th><th>매도가</th><th class="n">수익률</th><th>매매 후 잔고(원)</th><th class="n">잔고 변화</th><th></th></tr></thead><tbody></tbody></table></div>
@@ -81,8 +76,6 @@ const nowLocal=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,16);
 let D=null;const GR={'상':59,'중':54,'하':45},gt=s=>s.grade?`<span class="tag ${s.grade==='상'?'hit':s.grade==='하'?'miss':'open'}">${s.grade} · 과거 ${GR[s.grade]}%</span>`:'<span class="sub">—</span>';
 function render(){
   const cost=parseFloat($('#cost').value)||0,S=D.sigs,P=S.filter(s=>s.pick);
-  let cap=1000,w=0,l=0;
-  for(const s of P){const r=s.ret!=null?s.ret*100-cost:null;if(r!=null){cap*=1+r/100;r>0?w++:l++}}
   const L=[...J].sort((a,b)=>(a.at||'').localeCompare(b.at||''));let prev=null;const rows=[];
   for(const e of L){
     const buy=parseFloat(e.buy),sell=parseFloat(e.sell),bal=e.bal!==''&&e.bal!=null?parseFloat(e.bal):null;
@@ -92,11 +85,6 @@ function render(){
   }
   $('#led tbody').innerHTML=rows.join('')||'<tr><td colspan="10" class="sub">아직 기록이 없습니다. "+ 기록 추가"를 누르세요.</td></tr>';
   $('#coins').innerHTML=[...new Set(S.map(s=>s.name))].map(n=>`<option value="${esc(n)}">`).join('');
-  const lastBal=[...L].reverse().map(e=>e.bal).find(v=>v!==undefined&&v!=='');
-  const a7=D.now.alt7,on=a7!=null&&a7<=-8.7;
-  $('#tiles').innerHTML=[['1순위 매매',`${w+l}회`],['익절 비율',w+l?Math.round(w/(w+l)*100)+'%':'—'],['추천대로 했다면 (1천만 원 복리)',Math.round(cap).toLocaleString('ko-KR')+'만'],['내 최근 잔고',lastBal?Number(lastBal).toLocaleString('ko-KR')+'원':'—'],['알트 7일 중간값',a7==null?'—':pct(a7)],['승률 높았던 장',on?'예 (−8.7% 이하)':'아니오'],['비트코인 4시간 거래량',D.now.bvs==null?'—':D.now.bvs+'배']].map(([k,v])=>`<div class="tile"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`).join('');
-  const cur=P.find(s=>s.status==='open');
-  $('#today').innerHTML=cur?`<h3>지금 보유 중인 1순위 (${T(cur.t)} 매수)</h3><div class="big">${esc(cur.name)}</div><ul><li>매수가 <b>${fmt(cur.entry)}</b></li><li>매도(익절)가 <b>${fmt(cur.tp)}</b> · 손절가 <b>${fmt(cur.sl)}</b></li><li>마지막 갱신 가격 <b>${fmt(cur.live)}</b> (${pct((cur.live/cur.entry-1)*100)})</li><li>24시간 뒤 정리: ${esc((()=>{const d=new Date(cur.t+'Z');d.setUTCHours(d.getUTCHours()+24);return d.toISOString().slice(5,16).replace('T',' ').replace('-','/')})())}</li></ul>`:`<h3>지금 1순위</h3><div class="big">없음</div><ul><li>보유 중인 1순위가 없습니다. 다음 0~3시 정각 신호를 기다립니다.</li></ul>`;
   let h='',c='';
   for(const s of [...S].sort((a,b)=>b.t.localeCompare(a.t)||(b.sc??-99)-(a.sc??-99))){
     if(s.t!==c){c=s.t;h+=`<tr class="d"><td colspan="11">${T(c)} · ${S.filter(z=>z.t===c).length}건${s.alt7!=null?' · 알트 7일 '+pct(s.alt7):''}</td></tr>`}
