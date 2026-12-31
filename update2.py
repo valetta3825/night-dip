@@ -10,6 +10,17 @@ STABLE = {'KRW-USDT', 'KRW-USDC', 'KRW-RLUSD', 'KRW-USD1', 'KRW-USDS', 'KRW-USDE
 API = 'https://api.upbit.com/v1'
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'docs', 'data2.json')
 H1 = dt.timedelta(hours=1)
+# 등급: 2018·2019·2022·2023·2026년 1시간봉 백테스트 2,472건으로 만든 구간별 가중치(7일 수익률, 7일 범위 내 위치, 거래량 배수).
+# 과거 '익절이 손절보다 먼저' 비율: 상 59%, 중 54%, 하 45%.
+MODEL = {'ret7': ([-0.1092, 0.0988], [-0.180, -0.112, 0.296]), 'pos7': ([0.160, 0.444], [-0.272, -0.025, 0.301]),
+         'vs': ([1.139, 2.702], [0.127, 0.058, -0.184])}
+BASE, CUT = 0.529, [-0.140, 0.204]
+
+
+def grade(f):
+    import math
+    z = math.log(BASE / (1 - BASE)) + sum(w[0 if f[n] < t[0] else 1 if f[n] < t[1] else 2] for n, (t, w) in MODEL.items())
+    return round(z, 3), '하' if z < CUT[0] else '중' if z < CUT[1] else '상'
 P = lambda s: dt.datetime.strptime(s, '%Y-%m-%dT%H:%M:%S')
 S = lambda t: t.strftime('%Y-%m-%dT%H:%M:%S')
 
@@ -45,7 +56,7 @@ def bars(m):
 
 def main():
     old = json.load(open(OUT)) if os.path.exists(OUT) else {}
-    now = dt.datetime.utcnow() + dt.timedelta(hours=9)
+    now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None) + dt.timedelta(hours=9)
     nows, since = S(now), S(now - dt.timedelta(days=7))
     mk = [x for x in get(API + '/market/all?isDetails=true')
           if x['market'].startswith('KRW-') and x['market'] not in STABLE]
@@ -65,8 +76,13 @@ def main():
             drop = h[k - 1][4] / h[k - 4][1] - 1
             if v24 < VMIN or drop > DROP or k - last < 24: continue
             last = k; ep = h[k][1]
+            vs = sum(z[5] for z in h[k - 4:k]) / (sum(z[5] for z in h[k - 24:k - 4]) / 5 + 1)
+            sc = gr = None
+            if k >= 168:
+                lo, hi, c1 = min(z[3] for z in h[k - 168:k]), max(z[2] for z in h[k - 168:k]), h[k - 1][4]
+                sc, gr = grade(dict(ret7=c1 / h[k - 168][4] - 1, pos7=(c1 - lo) / (hi - lo + 1e-12), vs=vs))
             s = dict(t=t, market=x['market'], name=x['korean_name'], warn=warn, drop=round(drop * 100, 2),
-                     v24=round(v24 / 1e8, 1), vs=round(sum(z[5] for z in h[k - 4:k]) / (sum(z[5] for z in h[k - 24:k - 4]) / 5 + 1), 2),
+                     v24=round(v24 / 1e8, 1), vs=round(vs, 2), sc=sc, grade=gr,
                      entry=ep, tp=float('%.6g' % (ep * (1 + TP))), sl=float('%.6g' % (ep * (1 + SL))),
                      status='open', ex=None, ret=None, mx=None, live=h[-1][4])
             n = 0
