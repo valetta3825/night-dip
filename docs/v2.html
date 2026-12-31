@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>밤 0~3시 눌림 1종목 시트</title>
+<meta name="claude:search" content="업비트 원화마켓에서 밤 0~3시 정각에 직전 4시간 7% 넘게 빠진 코인 중 거래량이 가장 덜 늘어난 1종목을 골라 익절 5%, 손절 7%로 추적하는 시트입니다. 1순위 매매 기록과 복리 잔고, 알트 7일 장세 지표, 시각별 전체 신호 표가 있습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--sub:light-dark(#5a6470,#9aa5b1);--line:light-dark(#e4e7eb,#2a3138);--card:light-dark(#f6f7f9,#171c22);--key:#ffd84a;--pos:light-dark(#11804a,#4fd08b);--neg:light-dark(#c0392b,#ff7a6b);--blue:light-dark(#1f5fa8,#7fb2ff);--today:light-dark(#fff6cf,#2b2611)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 16px 60px}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.08;margin:0 0 10px;font-weight:700}
+h2{font-size:20px;margin:36px 0 12px}
+p{margin:6px 0}.sub{color:var(--sub);font-size:14px}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:stretch}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.today{background:var(--key);color:#101418;border-radius:10px;padding:18px 20px}
+.today h3{margin:0 0 8px;font-size:15px;font-weight:600}
+.today .big{font-size:34px;font-weight:700;line-height:1.1}
+.today ul{list-style:none;padding:0;margin:10px 0 0}.today li{padding:6px 0;border-top:1px solid rgba(0,0,0,.15);font-size:15px}
+.today b{font-variant-numeric:tabular-nums}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.tile{background:var(--card);border-radius:10px;padding:12px 14px}
+.tile .k{font-size:13px;color:var(--sub)}.tile .v{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--blue);background:transparent;color:var(--blue);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+label{font-size:15px;color:var(--sub);display:flex;align-items:center;gap:6px;min-height:44px}
+input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+input[type=checkbox]{width:20px;height:20px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 9px;text-align:left;white-space:nowrap}
+th{background:var(--card);font-weight:600;color:var(--sub)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.d td{background:var(--card);font-weight:600}
+tr.t td{background:var(--today)}
+.pos{color:var(--pos);font-weight:700}.neg{color:var(--neg);font-weight:700}
+.tag{display:inline-block;font-size:13px;padding:1px 7px;border-radius:5px;font-weight:600}
+.hit{background:light-dark(#e2f5ea,#123524);color:var(--pos)}.miss{background:light-dark(#fde8e5,#3a1714);color:var(--neg)}.open{background:light-dark(#e6effb,#152640);color:var(--blue)}.warn{color:var(--neg);font-size:12px;margin-left:4px}
+td input{width:110px;font-size:14px}td input.memo{width:160px}
+.note{border-left:4px solid var(--key);padding:8px 14px;background:var(--card);border-radius:0 8px 8px 0;font-size:14px;margin:18px 0}
+#msg{font-size:14px;color:var(--sub)}
+</style>
+</head>
+<body>
+<main>
+<h1>밤 0~3시 눌림 1종목 시트</h1>
+<p class="sub">0·1·2·3시 정각마다, 직전 4시간 동안 −7% 넘게 빠지고 24시간 거래대금이 5억 원 이상인 업비트 원화 코인을 찾습니다. 그중 직전 4시간 거래량이 평소보다 가장 덜 늘어난 코인 1개를 그 시각 시가로 샀다고 보고, 익절 +5%·손절 −7%·최대 24시간으로 추적합니다. 들고 있는 동안 나온 신호는 건너뜁니다. 투자유의 코인은 1순위에서 뺍니다. <a href="index.html">새벽 1시 시트로</a></p>
+<p id="msg">불러오는 중…</p>
+<div class="hero">
+  <section class="today" id="today"><h3>지금 1순위</h3><div class="big">—</div></section>
+  <section><div class="tiles" id="tiles"></div></section>
+</div>
+<div class="note">11~12월 백테스트에서는 1순위의 익절 비율이 71%였습니다. 하지만 2026년 1년 전체로는 55%, 2022년에는 43%였습니다. 손익분기는 약 59%입니다. 알트 7일 중간값이 −8.7% 이하인 장에서는 2026년 승률이 68%였고, 그보다 높은 장에서는 본전 아래였습니다. 손절가는 반드시 걸어 두세요. 실제 주문은 업비트 호가 단위에 맞춰 넣으셔야 합니다.</div>
+<h2>1순위 기록 (1천만 원 전액 복리 가정)</h2>
+<div class="bar"><label>왕복 비용 % <input id="cost" type="number" step="0.05" value="0.1" style="width:80px"></label></div>
+<div class="scroll"><table id="led"><thead><tr><th>매수 시각</th><th>코인</th><th class="n">4h 하락</th><th class="n">거래량 배수</th><th class="n">알트 7일</th><th class="n">매수가</th><th class="n">익절가</th><th class="n">손절가</th><th>결과</th><th class="n">수익률</th><th class="n">잔고</th></tr></thead><tbody></tbody></table></div>
+<h2>시각별 전체 신호</h2>
+<div class="scroll"><table id="all"><thead><tr><th>시각</th><th>코인</th><th class="n">4h 하락</th><th class="n">거래량 배수</th><th class="n">24h 거래대금</th><th class="n">매수가</th><th>결과</th><th class="n">24h 최고</th></tr></thead><tbody></tbody></table></div>
+<p class="sub">거래량 배수는 직전 4시간 거래대금을 그 전 20시간의 4시간 평균으로 나눈 값입니다. 낮을수록 조용히 빠진 코인입니다. 데이터는 새벽 0~3시 정각 직후와 이후 몇 시간마다 갱신을 시도합니다.</p>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=p=>{if(p==null||isNaN(p))return'';const a=Math.abs(p),d=a>=1000?0:a>=100?1:a>=10?2:a>=1?3:a>=0.1?4:6;return Number(p).toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d})};
+const pct=v=>v==null||isNaN(v)?'':(v>0?'+':'')+v.toFixed(2)+'%';
+const T=t=>esc(t.slice(5,10).replace('-','/')+' '+t.slice(11,16));
+const tag=s=>s.status==='tp'?'<span class="tag hit">익절 '+T(s.ex)+'</span>':s.status==='sl'?'<span class="tag miss">손절 '+T(s.ex)+'</span>':s.status==='exp'?'<span class="tag open">24시간 정리</span>':'<span class="tag open">진행 중</span>';
+let D=null;
+function render(){
+  const cost=parseFloat($('#cost').value)||0,S=D.sigs,P=S.filter(s=>s.pick);
+  let cap=1000,w=0,l=0,rows='';
+  for(const s of P){
+    const r=s.ret!=null?s.ret*100-cost:null;if(r!=null){cap*=1+r/100;r>0?w++:l++}
+    const live=s.ret==null&&s.live?(s.live/s.entry-1)*100-cost:null;
+    rows=`<tr><td>${T(s.t)}</td><td>${esc(s.name)} <span class="sub">${esc(s.market.slice(4))}</span></td><td class="n neg">${pct(s.drop)}</td><td class="n">${s.vs}</td><td class="n">${s.alt7==null?'':pct(s.alt7)}</td><td class="n">${fmt(s.entry)}</td><td class="n">${fmt(s.tp)}</td><td class="n">${fmt(s.sl)}</td><td>${tag(s)}</td><td class="n">${r!=null?`<span class="${r>=0?'pos':'neg'}">${pct(r)}</span>`:live!=null?`<span class="sub">평가 ${pct(live)}</span>`:''}</td><td class="n">${Math.round(cap).toLocaleString('ko-KR')}만</td></tr>`+rows;
+  }
+  $('#led tbody').innerHTML=rows||'<tr><td colspan="11" class="sub">아직 기록이 없습니다.</td></tr>';
+  const a7=D.now.alt7,on=a7!=null&&a7<=-8.7;
+  $('#tiles').innerHTML=[['1순위 매매',`${w+l}회`],['익절 비율',w+l?Math.round(w/(w+l)*100)+'%':'—'],['1천만 원 복리',Math.round(cap).toLocaleString('ko-KR')+'만'],['알트 7일 중간값',a7==null?'—':pct(a7)],['승률 높았던 장',on?'예 (−8.7% 이하)':'아니오'],['비트코인 4시간 거래량',D.now.bvs==null?'—':D.now.bvs+'배']].map(([k,v])=>`<div class="tile"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`).join('');
+  const cur=P.find(s=>s.status==='open');
+  $('#today').innerHTML=cur?`<h3>지금 보유 중인 1순위 (${T(cur.t)} 매수)</h3><div class="big">${esc(cur.name)}</div><ul><li>매수가 <b>${fmt(cur.entry)}</b></li><li>익절가 <b>${fmt(cur.tp)}</b> · 손절가 <b>${fmt(cur.sl)}</b></li><li>마지막 갱신 가격 <b>${fmt(cur.live)}</b> (${pct((cur.live/cur.entry-1)*100)})</li><li>24시간 뒤 정리: ${esc((()=>{const d=new Date(cur.t+'Z');d.setUTCHours(d.getUTCHours()+24);return d.toISOString().slice(5,16).replace('T',' ').replace('-','/')})())}</li></ul>`:`<h3>지금 1순위</h3><div class="big">없음</div><ul><li>보유 중인 1순위가 없습니다. 다음 0~3시 정각 신호를 기다립니다.</li></ul>`;
+  let h='',c='';
+  for(const s of [...S].reverse()){
+    if(s.t!==c){c=s.t;h+=`<tr class="d"><td colspan="8">${T(c)} · ${S.filter(z=>z.t===c).length}건${s.alt7!=null?' · 알트 7일 '+pct(s.alt7):''}</td></tr>`}
+    h+=`<tr${s.pick?' class="t"':''}><td>${T(s.t)}${s.pick?' <b>1순위</b>':''}</td><td>${esc(s.name)} <span class="sub">${esc(s.market.slice(4))}</span>${s.warn?'<span class="warn">유의</span>':''}</td><td class="n neg">${pct(s.drop)}</td><td class="n">${s.vs}</td><td class="n">${s.v24}억</td><td class="n">${fmt(s.entry)}</td><td>${tag(s)}</td><td class="n">${s.mx!=null?fmt(s.mx)+' <span class="sub">'+pct((s.mx/s.entry-1)*100)+'</span>':''}</td></tr>`;
+  }
+  $('#all tbody').innerHTML=h;
+  $('#msg').textContent=`마지막 갱신 ${D.updatedAt.slice(0,16).replace('T',' ')} KST · 원화마켓 ${D.markets}개 확인`;
+}
+fetch('data2.json?'+Date.now()).then(r=>r.json()).then(d=>{D=d;render()}).catch(()=>{$('#msg').textContent='데이터를 불러오지 못했습니다.'});
+$('#cost').addEventListener('input',()=>D&&render());
+}
+</script>
+</body>
+</html>

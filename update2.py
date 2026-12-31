@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""밤 0~3시 눌림 1종목 시트: 업비트 1시간봉으로 신호와 1순위를 계산해 docs/data2.json을 갱신한다.
+규칙: 0·1·2·3시 정각, 직전 4시간 -7% 이하 + 24시간 거래대금 5억 이상 코인 중
+직전 4시간 거래량 배수가 가장 낮은 1개를 그 시각 시가로 매수, 익절 +5% / 손절 -7% / 24시간.
+보유 중이면 새 신호는 건너뛴다. 끝난 신호는 그대로 두고 최근 7일은 다시 계산한다."""
+import json, os, time, urllib.request, urllib.error, datetime as dt, statistics as st
+
+DROP, TP, SL, HOLD, VMIN, A7 = -0.07, 0.05, -0.07, 24, 5e8, -0.087
+STABLE = {'KRW-USDT', 'KRW-USDC', 'KRW-RLUSD', 'KRW-USD1', 'KRW-USDS', 'KRW-USDE'}
+API = 'https://api.upbit.com/v1'
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'docs', 'data2.json')
+H1 = dt.timedelta(hours=1)
+P = lambda s: dt.datetime.strptime(s, '%Y-%m-%dT%H:%M:%S')
+S = lambda t: t.strftime('%Y-%m-%dT%H:%M:%S')
+
+
+def get(url, tries=6):
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={'Accept': 'application/json', 'User-Agent': 'night-dip'})
+            with urllib.request.urlopen(req, timeout=15) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code == 429:
+                time.sleep(0.6 * (i + 1)); continue
+            if i == tries - 1: raise
+            time.sleep(0.5 * (i + 1))
+        except Exception:
+            if i == tries - 1: raise
+            time.sleep(0.5 * (i + 1))
+
+
+def bars(m):
+    """1시간봉 약 400개, 오래된 것부터. (kst, 시가, 고가, 저가, 종가, 거래대금)"""
+    out, to = [], ''
+    for _ in range(2):
+        c = get(f"{API}/candles/minutes/60?market={m}&count=200" + (f"&to={to}" if to else ''))
+        time.sleep(0.11)
+        if not c: break
+        out += c; to = c[-1]['candle_date_time_utc'] + 'Z'
+    b = {k['candle_date_time_kst']: (k['candle_date_time_kst'], k['opening_price'], k['high_price'],
+                                      k['low_price'], k['trade_price'], k['candle_acc_trade_price']) for k in out}
+    return [b[t] for t in sorted(b)]
+
+
+def main():
+    old = json.load(open(OUT)) if os.path.exists(OUT) else {}
+    now = dt.datetime.utcnow() + dt.timedelta(hours=9)
+    nows, since = S(now), S(now - dt.timedelta(days=7))
+    mk = [x for x in get(API + '/market/all?isDetails=true')
+          if x['market'].startswith('KRW-') and x['market'] not in STABLE]
+    B, sigs = {}, []
+    for x in mk:
+        try: h = bars(x['market'])
+        except Exception: continue
+        B[x['market']] = h
+        if x['market'] == 'KRW-BTC': continue
+        warn = bool((x.get('market_event') or {}).get('warning'))
+        last = -99
+        for k in range(24, len(h)):
+            t = h[k][0]
+            if t < since or int(t[11:13]) > 3: continue
+            if P(h[k - 1][0]) != P(t) - H1: continue  # 바로 앞 봉이 비어 있으면 건너뜀
+            v24 = sum(z[5] for z in h[k - 24:k])
+            drop = h[k - 1][4] / h[k - 4][1] - 1
+            if v24 < VMIN or drop > DROP or k - last < 24: continue
+            last = k; ep = h[k][1]
+            s = dict(t=t, market=x['market'], name=x['korean_name'], warn=warn, drop=round(drop * 100, 2),
+                     v24=round(v24 / 1e8, 1), vs=round(sum(z[5] for z in h[k - 4:k]) / (sum(z[5] for z in h[k - 24:k - 4]) / 5 + 1), 2),
+                     entry=ep, tp=float('%.6g' % (ep * (1 + TP))), sl=float('%.6g' % (ep * (1 + SL))),
+                     status='open', ex=None, ret=None, mx=None, live=h[-1][4])
+            n = 0
+            for j in range(k, min(k + HOLD, len(h))):
+                if P(h[j][0]) + H1 > now: break  # 아직 안 끝난 봉
+                n += 1; s['mx'] = max(s['mx'] or 0, h[j][2])
+                if h[j][3] <= s['sl']: s.update(status='sl', ex=h[j][0], ret=SL); break
+                if h[j][2] >= s['tp']: s.update(status='tp', ex=h[j][0], ret=TP); break
+            else:
+                if n == HOLD:
+                    j = k + HOLD - 1; s.update(status='exp', ex=h[j][0], ret=round(h[j][4] / ep - 1, 4))
+            sigs.append(s)
+
+    def alt7(t):  # t 시각 직전 봉 기준 알트 7일 수익률 중간값
+        r = []
+        for m, h in B.items():
+            if m == 'KRW-BTC': continue
+            ix = {z[0]: i for i, z in enumerate(h)}.get(S(P(t) - H1))
+            if ix is None or ix < 168 or sum(z[5] for z in h[ix - 23:ix + 1]) < VMIN: continue
+            r.append(h[ix][4] / h[ix - 168][4] - 1)
+        return round(st.median(r) * 100, 2) if len(r) >= 5 else None
+
+    def btcvs(t):
+        h = B.get('KRW-BTC', []); ix = {z[0]: i for i, z in enumerate(h)}.get(S(P(t) - H1))
+        if ix is None or ix < 72: return None
+        return round(sum(z[5] for z in h[ix - 3:ix + 1]) / (sum(z[5] for z in h[ix - 71:ix + 1]) / 18), 2)
+
+    hours = sorted({s['t'] for s in sigs}); reg = {t: (alt7(t), btcvs(t)) for t in hours}
+    for s in sigs: s['alt7'], s['bvs'] = reg[s['t']]
+
+    prev = {(s['t'], s['market']): s for s in old.get('sigs', [])}
+    keep = [s for k, s in prev.items() if k[0] < since or s['status'] != 'open' and k not in {(z['t'], z['market']) for z in sigs}]
+    for s in sigs:  # 이미 끝난 결과는 덮어쓰지 않는다
+        p = prev.get((s['t'], s['market']))
+        if p and p['status'] != 'open': s.update({q: p[q] for q in ('status', 'ex', 'ret', 'mx', 'alt7', 'bvs') if q in p})
+    allsig = sorted(keep + sigs, key=lambda s: (s['t'], s['vs']))
+    # 1순위: 보유 중이 아닐 때 그 시각 후보 중 거래량 배수가 가장 낮은 1개 (투자유의 제외)
+    free = ''; hold = False
+    for s in allsig: s['pick'] = False
+    for t in sorted({s['t'] for s in allsig}):
+        if hold or t <= free: continue
+        c = [s for s in allsig if s['t'] == t and not s['warn']]
+        if not c: continue
+        p = min(c, key=lambda s: s['vs']); p['pick'] = True
+        if p['status'] == 'open': hold = True
+        else: free = p['ex']
+    cur = S(now.replace(minute=0, second=0, microsecond=0))
+    json.dump({'updatedAt': nows, 'markets': len(mk), 'now': {'alt7': alt7(S(now.replace(minute=0, second=0, microsecond=0) + H1)), 'bvs': btcvs(S(now.replace(minute=0, second=0, microsecond=0) + H1))},
+               'holding': hold, 'sigs': allsig},
+              open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
+    print(nows, 'markets', len(mk), 'sigs', len(sigs), 'hold', hold, cur)
+
+
+main()
