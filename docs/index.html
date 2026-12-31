@@ -58,6 +58,7 @@ td input{width:110px;font-size:14px}td input.memo{width:160px}
   <section><div class="tiles" id="tiles"></div></section>
 </div>
 
+<div class="note">도달 가능성 등급은 2018·2019·2022·2023·2026년 백테스트 1,264건으로 만든 점수입니다. 최근 7일 덜 빠졌고, 7일 범위에서 위쪽에 있고, 직전 24시간에 크게 올랐고, 거래량이 덜 튀었고, 거래대금이 큰 코인일수록 높게 나왔습니다. 과거 +3% 도달률은 상 83%, 중 76%, 하 64%였습니다. 하락장인 2022년에는 상 81%, 하 37%로 차이가 컸습니다. 하루 안에서 1위와 꼴찌의 차이는 평균 몇 %p라, 순위보다 하 등급을 피하는 데 쓰시는 게 맞습니다. 손절이 없는 시트라 도달률이 높아도 큰 손실은 나올 수 있습니다.</div>
 <div class="note">과거 하락장 72일 백테스트에서 나온 조합을 추적하는 표이고, 앞으로의 수익을 보장하지 않습니다. 손절 규칙이 없습니다. 01:10 진입 기준으로 다시 계산하니 최근 33일 최악 1건은 −52%(리추얼 12/5)였습니다. 24시간 안에 50% 이상 급등했다가 고점에서 25% 이상 빠진 코인은 기본으로 제외하지만, 이걸 빼도 큰 손실은 나올 수 있습니다. 실제 주문은 업비트 호가 단위에 맞춰 목표가 한 틱 위로 넣으세요.</div>
 
 <h2>날짜별 기록</h2>
@@ -68,7 +69,7 @@ td input{width:110px;font-size:14px}td input.memo{width:160px}
   <button id="copy">CSV 내려받기</button><span id="copied" class="sub"></span><a class="sub" href="https://github.com/valetta3825/night-dip/actions/workflows/update.yml">수동 갱신(관리자)</a><a class="sub" href="v2.html">0~3시 1종목 시트</a>
 </div>
 <div class="scroll"><table id="tbl"><thead><tr>
-<th>신호일</th><th>코인</th><th class="n">4h 하락</th><th class="n">01:00 종가</th><th class="n">진입가(01:10)</th><th class="n">+3% 목표가</th><th>상태</th><th class="n">24h 최고</th><th class="n">결과</th><th>내 매수가</th><th>내 메모</th>
+<th>신호일</th><th>코인</th><th>도달 가능성</th><th class="n">4h 하락</th><th class="n">01:00 종가</th><th class="n">진입가(01:10)</th><th class="n">+3% 목표가</th><th>상태</th><th class="n">24h 최고</th><th class="n">결과</th><th>내 매수가</th><th>내 메모</th>
 </tr></thead><tbody></tbody></table></div>
 <p class="sub">내 매수가와 메모는 지금 쓰는 브라우저에만 저장되고 다른 사람에게 보이지 않습니다. 결과는 목표 도달 시 +3%, 미도달 시 24시간 뒤 가격 기준이며 비용을 뺀 값입니다. 진행 중인 신호는 마지막 갱신 때 가격으로 평가합니다.</p>
 </main>
@@ -83,24 +84,25 @@ const fmt=p=>{if(p==null||isNaN(p))return'';const a=Math.abs(p),d=a>=1000?0:a>=1
 const pct=v=>v==null||isNaN(v)?'':(v>0?'+':'')+v.toFixed(2)+'%';
 const addH=(iso,h)=>{const d=new Date(iso+'Z');d.setUTCHours(d.getUTCHours()+h);return d.toISOString().slice(0,19)};
 let ROWS=[],STATUS=null;
+const GR={'상':83,'중':76,'하':64},gt=r=>r.grade?`<span class="tag ${r.grade==='상'?'hit':r.grade==='하'?'miss':'open'}">${r.grade} · 과거 ${GR[r.grade]}%</span>`:'<span class="sub">—</span>',bysc=(a,b)=>(b.sc??-99)-(a.sc??-99);
 const res=(r,c)=>r.hit?TP-c:(r.done&&r.last!=null?(r.last/r.entry-1)*100-c:null);
 function render(){
   const cost=parseFloat($('#cost').value)||0,hide=$('#hideWarn').checked,today=kst().slice(0,10);
   const noSpike=$('#hideSpike').checked,rows=ROWS.filter(r=>!(hide&&r.warn)&&!(noSpike&&r.spike)),cut=ROWS.filter(r=>r.date===today&&!rows.includes(r));
   let cur='',html='';
   for(const r of rows){
-    if(r.date!==cur){cur=r.date;html+=`<tr class="d"><td colspan="11">${esc(cur)} 01:00 · ${rows.filter(z=>z.date===cur).length}건</td></tr>`}
+    if(r.date!==cur){cur=r.date;html+=`<tr class="d"><td colspan="12">${esc(cur)} 01:00 · ${rows.filter(z=>z.date===cur).length}건</td></tr>`}
     const k=r.date+'|'+r.market,s=store[k]||{},v=res(r,cost);
     const st=r.hit?`<span class="tag hit">도달 ${esc(r.hit.slice(5,10))} ${r.hit.slice(14,16)!=='00'||r.hit.slice(11,13)<'05'&&r.hit.slice(11,13)>'00'?esc(r.hit.slice(11,16)):esc(r.hit.slice(11,13))+'~'+esc(addH(r.hit,4).slice(11,13))+'시'}</span>`:r.done?'<span class="tag miss">미도달</span>':`<span class="tag open">진행 중 ${r.n*4}/24h</span>`;
     const out=v!=null?`<span class="${v>=0?'pos':'neg'}">${pct(v)}</span>`:(r.live&&r.entry?`<span class="sub">평가 ${pct((r.live/r.entry-1)*100-cost)}</span>`:'');
-    html+=`<tr class="${r.date===today?'t':''}"><td>${esc(r.date)}</td><td>${esc(r.name)} <span class="sub">${esc(r.market.slice(4))}</span>${r.warn?'<span class="warn">유의</span>':''}${r.spike?`<span class="warn">급등 후 하락 (+${Math.round(r.up)}% → ${Math.round(r.off)}%)</span>`:''}</td>
+    html+=`<tr class="${r.date===today?'t':''}"><td>${esc(r.date)}</td><td>${esc(r.name)} <span class="sub">${esc(r.market.slice(4))}</span>${r.warn?'<span class="warn">유의</span>':''}${r.spike?`<span class="warn">급등 후 하락 (+${Math.round(r.up)}% → ${Math.round(r.off)}%)</span>`:''}</td><td>${gt(r)}</td>
 <td class="n neg">${pct(r.drop)}</td><td class="n sub">${fmt(r.e0)}</td><td class="n">${r.entry!=null?fmt(r.entry):'<span class="sub">01:10 대기</span>'}</td><td class="n"><b>${fmt(r.target)}</b></td>
 <td>${st}</td><td class="n">${r.maxHi!=null?fmt(r.maxHi)+' <span class="sub">'+pct((r.maxHi/r.entry-1)*100)+'</span>':''}</td><td class="n">${out}</td>
 <td><input data-k="${esc(k)}" data-f="buy" value="${esc(s.buy)}" placeholder="매수가" inputmode="decimal"></td><td><input class="memo" data-k="${esc(k)}" data-f="memo" value="${esc(s.memo)}" placeholder="메모"></td></tr>`;
   }
-  $('#tbl tbody').innerHTML=html||'<tr><td colspan="11" class="sub">아직 기록이 없습니다.</td></tr>';
-  const tr=rows.filter(r=>r.date===today);
-  $('#today').innerHTML=`<h3>${esc(today)} 01:00 기준</h3><div class="big">${tr.length?tr.length+'개 코인':STATUS&&STATUS.updatedAt>=today+'T01'?'신호 없음':'갱신 전'}</div>`+(tr.length?'<ul>'+tr.map(r=>`<li>${esc(r.name)} ${pct(r.drop)} · 진입가(01:10) <b>${r.entry!=null?fmt(r.entry):'대기'}</b> → 목표가 <b>${fmt(r.target)}</b></li>`).join('')+'</ul>':`<p>${STATUS&&STATUS.updatedAt>=today+'T01'?'오늘은 조건에 맞는 코인이 없습니다.':'오늘 01:00 봉이 아직 반영되지 않았습니다. 신호가 없다는 뜻이 아닙니다.'}</p>`)+(()=>{const c=STATUS&&STATUS.cand;if(!c||!c.list||kst().slice(11,13)<'21'&&kst().slice(11,13)>'00')return'';const L=c.list.filter(z=>!(hide&&z.warn)&&!(noSpike&&z.spike));return`<p style="margin-top:12px"><b>다음 01:00 후보</b> (${esc(c.at.slice(11,16))} 기준, 21시 봉 진행 중)</p>`+(L.length?'<ul>'+L.map(z=>`<li>${esc(z.name)} ${pct(z.drop)} · 현재 <b>${fmt(z.price)}</b></li>`).join('')+'</ul>':'<p>아직 −7% 넘게 빠진 코인이 없습니다. 01시 전에 바뀔 수 있습니다.</p>')})()+(cut.length?`<p>제외된 종목: ${cut.map(r=>esc(r.name)+(r.spike?' (급등 후 하락)':' (투자유의)')).join(', ')}</p>`:'');
+  $('#tbl tbody').innerHTML=html||'<tr><td colspan="12" class="sub">아직 기록이 없습니다.</td></tr>';
+  const tr=rows.filter(r=>r.date===today).sort(bysc);
+  $('#today').innerHTML=`<h3>${esc(today)} 01:00 기준</h3><div class="big">${tr.length?tr.length+'개 코인':STATUS&&STATUS.updatedAt>=today+'T01'?'신호 없음':'갱신 전'}</div>`+(tr.length?'<ul>'+tr.map((r,i)=>`<li>${i+1}위 ${esc(r.name)} ${r.grade?'['+r.grade+']':''} ${pct(r.drop)} · 진입가(01:10) <b>${r.entry!=null?fmt(r.entry):'대기'}</b> → 목표가 <b>${fmt(r.target)}</b></li>`).join('')+'</ul>':`<p>${STATUS&&STATUS.updatedAt>=today+'T01'?'오늘은 조건에 맞는 코인이 없습니다.':'오늘 01:00 봉이 아직 반영되지 않았습니다. 신호가 없다는 뜻이 아닙니다.'}</p>`)+(()=>{const c=STATUS&&STATUS.cand;if(!c||!c.list||kst().slice(11,13)<'21'&&kst().slice(11,13)>'00')return'';const L=c.list.filter(z=>!(hide&&z.warn)&&!(noSpike&&z.spike));return`<p style="margin-top:12px"><b>다음 01:00 후보</b> (${esc(c.at.slice(11,16))} 기준, 21시 봉 진행 중)</p>`+(L.length?'<ul>'+L.map((z,i)=>`<li>${i+1}위 ${esc(z.name)} ${z.grade?'['+z.grade+']':''} ${pct(z.drop)} · 현재 <b>${fmt(z.price)}</b></li>`).join('')+'</ul>':'<p>아직 −7% 넘게 빠진 코인이 없습니다. 01시 전에 바뀔 수 있습니다.</p>')})()+(cut.length?`<p>제외된 종목: ${cut.map(r=>esc(r.name)+(r.spike?' (급등 후 하락)':' (투자유의)')).join(', ')}</p>`:'');
   const fin=rows.filter(r=>r.done),rs=fin.map(r=>res(r,cost)),by={};
   fin.forEach((r,i)=>(by[r.date]=by[r.date]||[]).push(rs[i]));
   let eq=1,pk=1,mdd=0;for(const d of Object.keys(by).sort()){const m=by[d].reduce((a,b)=>a+b,0)/by[d].length;eq*=1+m/100;pk=Math.max(pk,eq);mdd=Math.min(mdd,eq/pk-1)}
@@ -117,7 +119,7 @@ render();
 const load=async()=>{
   try{const r=await fetch('data.json?t='+Date.now());if(!r.ok)throw new Error(r.status);const j=await r.json();if(STATUS&&STATUS.updatedAt===j.updatedAt)return;STATUS=j;
     ROWS=[];for(const [d,sigs] of Object.entries(j.days||{}))for(const s of sigs)ROWS.push({...s,date:d,e0:s.entry,entry:s.rEntry??null,target:s.rTarget??null,hit:s.rHit??null,maxHi:s.rMax??null,last:s.rLast??null,done:!!s.rDone});
-    ROWS.sort((a,b)=>b.date.localeCompare(a.date)||a.drop-b.drop);render();
+    ROWS.sort((a,b)=>b.date.localeCompare(a.date)||bysc(a,b));render();
     $('#msg').textContent=`마지막 갱신 ${j.updatedAt.replace('T',' ').slice(0,16)} KST · 기록 ${ROWS.length}건`;
   }catch(e){$('#msg').textContent='데이터를 불러오지 못했습니다: '+e.message}
 };
