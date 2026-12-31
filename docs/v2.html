@@ -57,12 +57,10 @@ td input{width:110px;font-size:14px}td input.memo{width:160px}
   <section><div class="tiles" id="tiles"></div></section>
 </div>
 <div class="note">11~12월 백테스트에서는 1순위의 익절 비율이 71%였습니다. 하지만 2026년 1년 전체로는 55%, 2022년에는 43%였습니다. 손익분기는 약 59%입니다. 알트 7일 중간값이 −8.7% 이하인 장에서는 2026년 승률이 68%였고, 그보다 높은 장에서는 본전 아래였습니다. 손절가는 반드시 걸어 두세요. 실제 주문은 업비트 호가 단위에 맞춰 넣으셔야 합니다.</div>
-<h2>추천 1순위</h2>
-<div class="scroll"><table id="rec"><thead><tr><th>시각</th><th>코인</th><th>등급</th><th class="n">매수가</th><th class="n">익절가(매도)</th><th class="n">손절가</th><th>결과</th><th></th></tr></thead><tbody></tbody></table></div>
 <h2>내 매매 기록</h2>
 <div class="bar"><button id="add">+ 기록 추가</button><label>왕복 비용 % <input id="cost" type="number" step="0.05" value="0.1" style="width:80px"></label></div>
 <div class="scroll"><table id="led"><thead><tr><th>매수 시각</th><th>코인</th><th>매수가</th><th class="n">익절가 +5%</th><th class="n">손절가 −7%</th><th>매도가</th><th class="n">수익률</th><th>매매 후 잔고(만 원)</th><th class="n">잔고 변화</th><th></th></tr></thead><tbody></tbody></table></div>
-<p class="sub">시각, 코인, 매수가, 매도가, 잔고를 직접 적습니다. 익절가와 손절가는 내가 적은 매수가로 계산합니다. 추천 1순위 표의 "기록에 추가"를 누르면 그 값으로 한 줄이 채워지고, 그다음 고치시면 됩니다. 입력한 내용은 지금 쓰는 브라우저에만 저장됩니다.</p>
+<p class="sub">시각, 코인, 매수가, 매도가, 잔고를 직접 적습니다. 익절가와 손절가는 내가 적은 매수가로 계산합니다. 입력한 내용은 지금 쓰는 브라우저에만 저장됩니다.</p>
 <h2>시각별 전체 신호</h2>
 <div class="scroll"><table id="all"><thead><tr><th>시각</th><th>코인</th><th>등급</th><th class="n">4h 하락</th><th class="n">거래량 배수</th><th class="n">24h 거래대금</th><th class="n">매수가</th><th class="n">익절가(매도)</th><th class="n">손절가</th><th>결과</th><th class="n">24h 최고</th></tr></thead><tbody></tbody></table></div>
 <p class="sub">등급은 2018·2019·2022·2023·2026년 백테스트 2,472건으로 만든 점수입니다. 최근 7일 덜 빠졌고, 7일 가격 범위에서 위쪽에 있고, 거래량이 덜 튄 코인일수록 높습니다. 과거 익절이 먼저 나온 비율은 상 59%, 중 54%, 하 45%였습니다. 하락장인 2022년에는 상 54%, 하 21%로 차이가 컸지만, 2026년에는 60%, 57%, 56%로 차이가 작았습니다. 손익분기가 약 59%라 상 등급도 본전 수준입니다. 1순위는 등급과 별개로 거래량 배수가 가장 낮은 코인입니다. 같은 시각 안에서는 등급 점수 순으로 정렬합니다.</p>
@@ -85,7 +83,6 @@ function render(){
   const cost=parseFloat($('#cost').value)||0,S=D.sigs,P=S.filter(s=>s.pick);
   let cap=1000,w=0,l=0;
   for(const s of P){const r=s.ret!=null?s.ret*100-cost:null;if(r!=null){cap*=1+r/100;r>0?w++:l++}}
-  $('#rec tbody').innerHTML=[...P].reverse().map(s=>`<tr><td>${T(s.t)}</td><td>${esc(s.name)} <span class="sub">${esc(s.market.slice(4))}</span></td><td>${gt(s)}</td><td class="n">${fmt(s.entry)}</td><td class="n"><b>${fmt(s.tp)}</b></td><td class="n">${fmt(s.sl)}</td><td>${tag(s)}</td><td><button data-rec="${esc(s.t)}|${esc(s.market)}">기록에 추가</button></td></tr>`).join('')||'<tr><td colspan="8" class="sub">아직 추천이 없습니다.</td></tr>';
   const L=[...J].sort((a,b)=>(a.at||'').localeCompare(b.at||''));let prev=null;const rows=[];
   for(const e of L){
     const buy=parseFloat(e.buy),sell=parseFloat(e.sell),bal=e.bal!==''&&e.bal!=null?parseFloat(e.bal):null;
@@ -115,7 +112,6 @@ try{const o=JSON.parse(localStorage.getItem('nightDipV2_v1')||'null');if(o&&!J.l
 $('#add').addEventListener('click',()=>{J.push({id:nid(),at:nowLocal(),coin:'',buy:'',sell:'',bal:''});saveJ();D&&render()});
 $('#led').addEventListener('change',e=>{const el=e.target,x=J.find(z=>z.id===el.dataset.id);if(!x)return;x[el.dataset.f]=el.value.trim();saveJ();render()});
 $('#led').addEventListener('click',e=>{const id=e.target.dataset.del;if(!id)return;if(!confirm('이 기록을 지울까요?'))return;J=J.filter(z=>z.id!==id);saveJ();render()});
-$('#rec').addEventListener('click',e=>{const k=e.target.dataset.rec;if(!k||!D)return;const [t,m]=k.split('|'),s=D.sigs.find(z=>z.t===t&&z.market===m);if(!s)return;J.push({id:nid(),at:t.slice(0,16),coin:s.name,buy:String(s.entry),sell:s.status==='tp'?String(s.tp):s.status==='sl'?String(s.sl):'',bal:''});saveJ();render()});
 }
 </script>
 </body>
