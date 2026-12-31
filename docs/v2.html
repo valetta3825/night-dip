@@ -57,11 +57,12 @@ td input{width:110px;font-size:14px}td input.memo{width:160px}
   <section><div class="tiles" id="tiles"></div></section>
 </div>
 <div class="note">11~12월 백테스트에서는 1순위의 익절 비율이 71%였습니다. 하지만 2026년 1년 전체로는 55%, 2022년에는 43%였습니다. 손익분기는 약 59%입니다. 알트 7일 중간값이 −8.7% 이하인 장에서는 2026년 승률이 68%였고, 그보다 높은 장에서는 본전 아래였습니다. 손절가는 반드시 걸어 두세요. 실제 주문은 업비트 호가 단위에 맞춰 넣으셔야 합니다.</div>
-<h2>1순위 기록 (1천만 원 전액 복리 가정)</h2>
-<div class="bar"><label>왕복 비용 % <input id="cost" type="number" step="0.05" value="0.1" style="width:80px"></label></div>
-<div class="scroll"><table id="led"><thead><tr><th>매수 시각</th><th>코인</th><th class="n">4h 하락</th><th class="n">거래량 배수</th><th class="n">알트 7일</th><th class="n">매수가</th><th class="n">익절가</th><th class="n">손절가</th><th>결과</th><th class="n">수익률</th><th class="n">잔고</th></tr></thead><tbody></tbody></table></div>
+<h2>내 매매 기록</h2>
+<div class="bar"><label><input type="checkbox" id="allHours"> 1순위가 없는 시각도 보기</label><label>왕복 비용 % <input id="cost" type="number" step="0.05" value="0.1" style="width:80px"></label></div>
+<div class="scroll"><table id="led"><thead><tr><th>시각</th><th>추천 1순위</th><th>내가 산 코인</th><th class="n">매수가</th><th class="n">익절가(매도)</th><th class="n">손절가</th><th>결과</th><th>매매 후 내 잔고(만 원)</th><th class="n">잔고 변화</th></tr></thead><tbody></tbody></table></div>
+<p class="sub">내가 산 코인 칸을 비워 두면 추천 1순위 값이 흐리게 보입니다. 코인 이름이나 영문 심볼을 넣으면 그 시각 신호 목록에서 매수가·익절가·손절가를 찾아 채웁니다. 입력한 내용은 지금 쓰는 브라우저에만 저장됩니다.</p>
 <h2>시각별 전체 신호</h2>
-<div class="scroll"><table id="all"><thead><tr><th>시각</th><th>코인</th><th>등급</th><th class="n">4h 하락</th><th class="n">거래량 배수</th><th class="n">24h 거래대금</th><th class="n">매수가</th><th>결과</th><th class="n">24h 최고</th></tr></thead><tbody></tbody></table></div>
+<div class="scroll"><table id="all"><thead><tr><th>시각</th><th>코인</th><th>등급</th><th class="n">4h 하락</th><th class="n">거래량 배수</th><th class="n">24h 거래대금</th><th class="n">매수가</th><th class="n">익절가(매도)</th><th class="n">손절가</th><th>결과</th><th class="n">24h 최고</th></tr></thead><tbody></tbody></table></div>
 <p class="sub">등급은 2018·2019·2022·2023·2026년 백테스트 2,472건으로 만든 점수입니다. 최근 7일 덜 빠졌고, 7일 가격 범위에서 위쪽에 있고, 거래량이 덜 튄 코인일수록 높습니다. 과거 익절이 먼저 나온 비율은 상 59%, 중 54%, 하 45%였습니다. 하락장인 2022년에는 상 54%, 하 21%로 차이가 컸지만, 2026년에는 60%, 57%, 56%로 차이가 작았습니다. 손익분기가 약 59%라 상 등급도 본전 수준입니다. 1순위는 등급과 별개로 거래량 배수가 가장 낮은 코인입니다. 같은 시각 안에서는 등급 점수 순으로 정렬합니다.</p>
 <p class="sub">거래량 배수는 직전 4시간 거래대금을 그 전 20시간의 4시간 평균으로 나눈 값입니다. 낮을수록 조용히 빠진 코인입니다. 데이터는 새벽 0~3시 정각 직후와 이후 몇 시간마다 갱신을 시도합니다.</p>
 </main>
@@ -73,30 +74,39 @@ const fmt=p=>{if(p==null||isNaN(p))return'';const a=Math.abs(p),d=a>=1000?0:a>=1
 const pct=v=>v==null||isNaN(v)?'':(v>0?'+':'')+v.toFixed(2)+'%';
 const T=t=>esc(t.slice(5,10).replace('-','/')+' '+t.slice(11,16));
 const tag=s=>s.status==='tp'?'<span class="tag hit">익절 '+T(s.ex)+'</span>':s.status==='sl'?'<span class="tag miss">손절 '+T(s.ex)+'</span>':s.status==='exp'?'<span class="tag open">24시간 정리</span>':'<span class="tag open">진행 중</span>';
+const KEY='nightDipV2_v1';let store={};try{store=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
 let D=null;const GR={'상':59,'중':54,'하':45},gt=s=>s.grade?`<span class="tag ${s.grade==='상'?'hit':s.grade==='하'?'miss':'open'}">${s.grade} · 과거 ${GR[s.grade]}%</span>`:'<span class="sub">—</span>';
 function render(){
   const cost=parseFloat($('#cost').value)||0,S=D.sigs,P=S.filter(s=>s.pick);
-  let cap=1000,w=0,l=0,rows='';
-  for(const s of P){
-    const r=s.ret!=null?s.ret*100-cost:null;if(r!=null){cap*=1+r/100;r>0?w++:l++}
-    const live=s.ret==null&&s.live?(s.live/s.entry-1)*100-cost:null;
-    rows=`<tr><td>${T(s.t)}</td><td>${esc(s.name)} <span class="sub">${esc(s.market.slice(4))}</span></td><td class="n neg">${pct(s.drop)}</td><td class="n">${s.vs}</td><td class="n">${s.alt7==null?'':pct(s.alt7)}</td><td class="n">${fmt(s.entry)}</td><td class="n">${fmt(s.tp)}</td><td class="n">${fmt(s.sl)}</td><td>${tag(s)}</td><td class="n">${r!=null?`<span class="${r>=0?'pos':'neg'}">${pct(r)}</span>`:live!=null?`<span class="sub">평가 ${pct(live)}</span>`:''}</td><td class="n">${Math.round(cap).toLocaleString('ko-KR')}만</td></tr>`+rows;
+  let cap=1000,w=0,l=0;
+  for(const s of P){const r=s.ret!=null?s.ret*100-cost:null;if(r!=null){cap*=1+r/100;r>0?w++:l++}}
+  const hrs=[...new Set(S.map(s=>s.t))].sort(),all=$('#allHours').checked;let prevBal=null,rows=[];
+  for(const t of hrs){
+    const sig=S.filter(s=>s.t===t),pk=sig.find(s=>s.pick),m=store[t]||{};
+    if(!all&&!pk&&!m.coin&&!m.bal)continue;
+    const q=(m.coin||'').trim().toUpperCase(),mine=q?sig.find(s=>s.name.toUpperCase()===q||s.market.slice(4)===q):null,x=mine||(!q?pk:null),dim=!mine;
+    const cell=v=>x?`<td class="n${dim?' sub':''}">${fmt(v)}</td>`:'<td class="n"></td>';
+    const bal=m.bal!==undefined&&m.bal!==''?parseFloat(m.bal):null,ch=bal!=null&&prevBal!=null?(bal/prevBal-1)*100:null;if(bal!=null)prevBal=bal;
+    const dl='dl'+t.replace(/\D/g,'');
+    rows.unshift(`<tr${pk?' class="t"':''}><td>${T(t)}</td><td>${pk?esc(pk.name)+' '+gt(pk):'<span class="sub">없음(보유 중)</span>'}</td><td><input data-t="${esc(t)}" data-f="coin" list="${dl}" value="${esc(m.coin)}" placeholder="${pk?esc(pk.name):'코인'}" style="width:150px"><datalist id="${dl}">${sig.map(s=>`<option value="${esc(s.name)}">`).join('')}</datalist>${q&&!mine?'<div class="warn">그 시각 신호에 없는 코인</div>':''}</td>${cell(x&&x.entry)}${x?`<td class="n${dim?' sub':''}"><b>${fmt(x.tp)}</b></td>`:'<td></td>'}${cell(x&&x.sl)}<td>${x?tag(x):''}</td><td><input data-t="${esc(t)}" data-f="bal" type="number" inputmode="decimal" value="${esc(m.bal)}" placeholder="예: 1000" style="width:110px"></td><td class="n">${ch!=null?`<span class="${ch>=0?'pos':'neg'}">${pct(ch)}</span>`:''}</td></tr>`);
   }
-  $('#led tbody').innerHTML=rows||'<tr><td colspan="11" class="sub">아직 기록이 없습니다.</td></tr>';
+  $('#led tbody').innerHTML=rows.join('')||'<tr><td colspan="9" class="sub">아직 기록이 없습니다.</td></tr>';
+  const lastBal=Object.keys(store).sort().reverse().map(k=>store[k].bal).find(v=>v!==undefined&&v!=='');
   const a7=D.now.alt7,on=a7!=null&&a7<=-8.7;
-  $('#tiles').innerHTML=[['1순위 매매',`${w+l}회`],['익절 비율',w+l?Math.round(w/(w+l)*100)+'%':'—'],['1천만 원 복리',Math.round(cap).toLocaleString('ko-KR')+'만'],['알트 7일 중간값',a7==null?'—':pct(a7)],['승률 높았던 장',on?'예 (−8.7% 이하)':'아니오'],['비트코인 4시간 거래량',D.now.bvs==null?'—':D.now.bvs+'배']].map(([k,v])=>`<div class="tile"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`).join('');
+  $('#tiles').innerHTML=[['1순위 매매',`${w+l}회`],['익절 비율',w+l?Math.round(w/(w+l)*100)+'%':'—'],['추천대로 했다면 (1천만 원 복리)',Math.round(cap).toLocaleString('ko-KR')+'만'],['내 최근 잔고',lastBal?Number(lastBal).toLocaleString('ko-KR')+'만':'—'],['알트 7일 중간값',a7==null?'—':pct(a7)],['승률 높았던 장',on?'예 (−8.7% 이하)':'아니오'],['비트코인 4시간 거래량',D.now.bvs==null?'—':D.now.bvs+'배']].map(([k,v])=>`<div class="tile"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`).join('');
   const cur=P.find(s=>s.status==='open');
-  $('#today').innerHTML=cur?`<h3>지금 보유 중인 1순위 (${T(cur.t)} 매수)</h3><div class="big">${esc(cur.name)}</div><ul><li>매수가 <b>${fmt(cur.entry)}</b></li><li>익절가 <b>${fmt(cur.tp)}</b> · 손절가 <b>${fmt(cur.sl)}</b></li><li>마지막 갱신 가격 <b>${fmt(cur.live)}</b> (${pct((cur.live/cur.entry-1)*100)})</li><li>24시간 뒤 정리: ${esc((()=>{const d=new Date(cur.t+'Z');d.setUTCHours(d.getUTCHours()+24);return d.toISOString().slice(5,16).replace('T',' ').replace('-','/')})())}</li></ul>`:`<h3>지금 1순위</h3><div class="big">없음</div><ul><li>보유 중인 1순위가 없습니다. 다음 0~3시 정각 신호를 기다립니다.</li></ul>`;
+  $('#today').innerHTML=cur?`<h3>지금 보유 중인 1순위 (${T(cur.t)} 매수)</h3><div class="big">${esc(cur.name)}</div><ul><li>매수가 <b>${fmt(cur.entry)}</b></li><li>매도(익절)가 <b>${fmt(cur.tp)}</b> · 손절가 <b>${fmt(cur.sl)}</b></li><li>마지막 갱신 가격 <b>${fmt(cur.live)}</b> (${pct((cur.live/cur.entry-1)*100)})</li><li>24시간 뒤 정리: ${esc((()=>{const d=new Date(cur.t+'Z');d.setUTCHours(d.getUTCHours()+24);return d.toISOString().slice(5,16).replace('T',' ').replace('-','/')})())}</li></ul>`:`<h3>지금 1순위</h3><div class="big">없음</div><ul><li>보유 중인 1순위가 없습니다. 다음 0~3시 정각 신호를 기다립니다.</li></ul>`;
   let h='',c='';
   for(const s of [...S].sort((a,b)=>b.t.localeCompare(a.t)||(b.sc??-99)-(a.sc??-99))){
-    if(s.t!==c){c=s.t;h+=`<tr class="d"><td colspan="9">${T(c)} · ${S.filter(z=>z.t===c).length}건${s.alt7!=null?' · 알트 7일 '+pct(s.alt7):''}</td></tr>`}
-    h+=`<tr${s.pick?' class="t"':''}><td>${T(s.t)}${s.pick?' <b>1순위</b>':''}</td><td>${esc(s.name)} <span class="sub">${esc(s.market.slice(4))}</span>${s.warn?'<span class="warn">유의</span>':''}</td><td>${gt(s)}</td><td class="n neg">${pct(s.drop)}</td><td class="n">${s.vs}</td><td class="n">${s.v24}억</td><td class="n">${fmt(s.entry)}</td><td>${tag(s)}</td><td class="n">${s.mx!=null?fmt(s.mx)+' <span class="sub">'+pct((s.mx/s.entry-1)*100)+'</span>':''}</td></tr>`;
+    if(s.t!==c){c=s.t;h+=`<tr class="d"><td colspan="11">${T(c)} · ${S.filter(z=>z.t===c).length}건${s.alt7!=null?' · 알트 7일 '+pct(s.alt7):''}</td></tr>`}
+    h+=`<tr${s.pick?' class="t"':''}><td>${T(s.t)}${s.pick?' <b>1순위</b>':''}</td><td>${esc(s.name)} <span class="sub">${esc(s.market.slice(4))}</span>${s.warn?'<span class="warn">유의</span>':''}</td><td>${gt(s)}</td><td class="n neg">${pct(s.drop)}</td><td class="n">${s.vs}</td><td class="n">${s.v24}억</td><td class="n">${fmt(s.entry)}</td><td class="n"><b>${fmt(s.tp)}</b></td><td class="n">${fmt(s.sl)}</td><td>${tag(s)}</td><td class="n">${s.mx!=null?fmt(s.mx)+' <span class="sub">'+pct((s.mx/s.entry-1)*100)+'</span>':''}</td></tr>`;
   }
   $('#all tbody').innerHTML=h;
   $('#msg').textContent=`마지막 갱신 ${D.updatedAt.slice(0,16).replace('T',' ')} KST · 원화마켓 ${D.markets}개 확인`;
 }
 fetch('data2.json?'+Date.now()).then(r=>r.json()).then(d=>{D=d;render()}).catch(()=>{$('#msg').textContent='데이터를 불러오지 못했습니다.'});
-$('#cost').addEventListener('input',()=>D&&render());
+$('#cost').addEventListener('input',()=>D&&render());$('#allHours').addEventListener('change',()=>D&&render());
+$('#led').addEventListener('change',e=>{const el=e.target;if(!el.dataset.t)return;const m=store[el.dataset.t]||(store[el.dataset.t]={});m[el.dataset.f]=el.value.trim();if(!m.coin&&!m.bal)delete store[el.dataset.t];try{localStorage.setItem(KEY,JSON.stringify(store))}catch(x){}render()});
 }
 </script>
 </body>
