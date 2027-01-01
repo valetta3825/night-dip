@@ -82,7 +82,9 @@ def main():
             if k >= 168:
                 lo, hi, c1 = min(z[3] for z in h[k - 168:k]), max(z[2] for z in h[k - 168:k]), h[k - 1][4]
                 sc, gr = grade(dict(ret7=c1 / h[k - 168][4] - 1, pos7=(c1 - lo) / (hi - lo + 1e-12), vs=vs))
-            s = dict(t=t, market=x['market'], name=x['korean_name'], warn=warn, drop=round(drop * 100, 2),
+            pk = max(z[2] for z in h[k - 24:k])  # 급등 후 하락: 24시간 안에 +50% 이상 올랐다가 고점 대비 -25% 이하
+            spike = pk / h[k - 24][1] - 1 >= 0.5 and h[k - 1][4] / pk - 1 <= -0.25
+            s = dict(t=t, market=x['market'], name=x['korean_name'], warn=warn, spike=spike, drop=round(drop * 100, 2),
                      v24=round(v24 / 1e8, 1), vs=round(vs, 2), sc=sc, grade=gr,
                      entry=ep, tp=float('%.6g' % (ep * (1 + TP))), sl=float('%.6g' % (ep * (1 + SL))),
                      status='open', ex=None, ret=None, mx=None, live=h[-1][4], sess=sess)
@@ -120,13 +122,13 @@ def main():
         p = prev.get((s['t'], s['market']))
         if p and p['status'] != 'open': s.update({q: p[q] for q in ('status', 'ex', 'ret', 'mx', 'alt7', 'bvs') if q in p})
     allsig = sorted(keep + sigs, key=lambda s: (s['t'], s['vs']))
-    # 1순위: 보유 중이 아닐 때 그 시각 후보 중 거래량 배수가 가장 낮은 1개 (투자유의·하 등급 제외)
+    # 1순위: 보유 중이 아닐 때 그 시각 후보 중 거래량 배수가 가장 낮은 1개 (투자유의·하 등급·급등 후 하락 제외)
     for s in allsig: s['pick'] = False; s.setdefault('sess', 'n')
     for sess in ('n', 'd'):
       free = ''; hold = False; ss = [s for s in allsig if s['sess'] == sess]
       for t in sorted({s['t'] for s in ss}):
         if hold or t <= free: continue
-        c = [s for s in ss if s['t'] == t and not s['warn'] and s.get('grade') != '하']  # 투자유의·하 등급 제외
+        c = [s for s in ss if s['t'] == t and not s['warn'] and s.get('grade') != '하' and not s.get('spike')]  # 투자유의·하 등급·급등 후 하락 제외
         if not c: continue
         p = min(c, key=lambda s: s['vs']); p['pick'] = True
         if p['status'] == 'open': hold = True

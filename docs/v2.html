@@ -50,7 +50,7 @@ td input{width:110px;font-size:14px}td input.memo{width:160px}
 <body>
 <main>
 <h1>밤 0~3시 눌림 1종목 시트</h1>
-<p class="sub">0·1·2·3시 정각마다, 직전 4시간 동안 −7% 넘게 빠지고 24시간 거래대금이 5억 원 이상인 업비트 원화 코인을 찾습니다. 그중 직전 4시간 거래량이 평소보다 가장 덜 늘어난 코인 1개를 그 시각 시가로 샀다고 보고, 익절 +5%·손절 −7%·최대 24시간으로 추적합니다. 들고 있는 동안 나온 신호는 건너뜁니다. 투자유의 코인과 하 등급 코인은 1순위에서 빼고, 하 등급은 표에도 보이지 않습니다. <a href="index.html">새벽 1시 시트로</a></p>
+<p class="sub">0·1·2·3시 정각마다, 직전 4시간 동안 −7% 넘게 빠지고 24시간 거래대금이 5억 원 이상인 업비트 원화 코인을 찾습니다. 그중 직전 4시간 거래량이 평소보다 가장 덜 늘어난 코인 1개를 그 시각 시가로 샀다고 보고, 익절 +5%·손절 −7%·최대 24시간으로 추적합니다. 들고 있는 동안 나온 신호는 건너뜁니다. 투자유의 코인은 1순위에서 뺍니다. 하 등급 코인과 급등 후 하락 코인(24시간 안에 +50% 넘게 올랐다가 고점에서 25% 넘게 빠진 코인)은 1순위에서도 표에서도 뺍니다. <a href="index.html">새벽 1시 시트로</a></p>
 <p id="msg">불러오는 중…</p>
 <h2>내 매매 기록</h2>
 <div class="bar"><button id="add">+ 기록 추가</button><label>왕복 비용 % <input id="cost" type="number" step="0.05" value="0.1" style="width:80px"></label></div>
@@ -94,7 +94,7 @@ function render(){
     h+=`<tr${s.pick?' class="t"':''}><td>${T(s.t)}${s.pick?' <b>1순위</b>':''}</td><td>${esc(s.name)} <span class="sub">${esc(s.market.slice(4))}</span>${s.warn?'<span class="warn">유의</span>':''}</td><td>${gt(s)}</td><td class="n neg">${pct(s.drop)}</td><td class="n">${s.vs}</td><td class="n">${s.v24}억</td><td class="n">${fmt(s.entry)}</td><td class="n"><b>${fmt(s.tp)}</b></td><td class="n">${fmt(s.sl)}</td><td>${tag(s)}</td><td class="n">${s.mx!=null?fmt(s.mx)+' <span class="sub">'+pct((s.mx/s.entry-1)*100)+'</span>':''}</td></tr>`;
   }
 return h||'<tr><td colspan="11" class="sub">최근 7일 신호가 없습니다.</td></tr>'};
-  $('#all tbody').innerHTML=tbl(S.filter(s=>s.sess!=='d'&&s.grade!=='하'));$('#day tbody').innerHTML=tbl(S.filter(s=>s.sess==='d'&&s.grade!=='하'));
+  $('#all tbody').innerHTML=tbl(S.filter(s=>s.sess!=='d'&&s.grade!=='하'&&!s.spike));$('#day tbody').innerHTML=tbl(S.filter(s=>s.sess==='d'&&s.grade!=='하'&&!s.spike));
   $('#msg').textContent=`마지막 갱신 ${D.updatedAt.slice(0,16).replace('T',' ')} KST · 원화마켓 ${D.markets}개 확인`;
 }
 fetch('data2.json?'+Date.now()).then(r=>r.json()).then(d=>{D=d;render()}).catch(()=>{$('#msg').textContent='데이터를 불러오지 못했습니다.'});
