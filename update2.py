@@ -84,7 +84,8 @@ def main():
                 sc, gr = grade(dict(ret7=c1 / h[k - 168][4] - 1, pos7=(c1 - lo) / (hi - lo + 1e-12), vs=vs))
             pk = max(z[2] for z in h[k - 24:k])  # 급등 후 하락: 24시간 안에 +50% 이상 올랐다가 고점 대비 -25% 이하
             spike = pk / h[k - 24][1] - 1 >= 0.5 and h[k - 1][4] / pk - 1 <= -0.25
-            s = dict(t=t, market=x['market'], name=x['korean_name'], warn=warn, spike=spike, drop=round(drop * 100, 2),
+            ma24 = h[k - 1][4] / (sum(z[4] for z in h[k - 24:k]) / 24) - 1  # 24시간 종가 평균 대비
+            s = dict(t=t, market=x['market'], name=x['korean_name'], warn=warn, spike=spike, ma24=round(ma24 * 100, 2), drop=round(drop * 100, 2),
                      v24=round(v24 / 1e8, 1), vs=round(vs, 2), sc=sc, grade=gr,
                      entry=ep, tp=float('%.6g' % (ep * (1 + TP))), sl=float('%.6g' % (ep * (1 + SL))),
                      status='open', ex=None, ret=None, mx=None, live=h[-1][4], sess=sess)

@@ -57,11 +57,12 @@ td input{width:110px;font-size:14px}td input.memo{width:160px}
 <div class="scroll"><table id="led"><thead><tr><th>매수 시각</th><th>코인</th><th>매수가</th><th class="n">익절가 +5%</th><th class="n">손절가 −7%</th><th>매도가</th><th class="n">수익률</th><th>매매 후 잔고(원)</th><th class="n">잔고 변화</th><th></th></tr></thead><tbody></tbody></table></div>
 <p class="sub">시각, 코인, 매수가, 매도가, 잔고를 직접 적습니다. 익절가와 손절가는 내가 적은 매수가로 계산합니다. 입력한 내용은 지금 쓰는 브라우저에만 저장됩니다.</p>
 <h2>시각별 전체 신호 (밤 0~3시)</h2>
-<div class="scroll"><table id="all"><thead><tr><th>시각</th><th>코인</th><th>등급</th><th class="n">4h 하락</th><th class="n">거래량 배수</th><th class="n">24h 거래대금</th><th class="n">매수가</th><th class="n">익절가(매도)</th><th class="n">손절가</th><th>결과</th><th class="n">24h 최고</th></tr></thead><tbody></tbody></table></div>
+<div class="scroll"><table id="all"><thead><tr><th>시각</th><th>코인</th><th>등급</th><th>추가 기준</th><th class="n">4h 하락</th><th class="n">거래량 배수</th><th class="n">24h 거래대금</th><th class="n">매수가</th><th class="n">익절가(매도)</th><th class="n">손절가</th><th>결과</th><th class="n">24h 최고</th></tr></thead><tbody></tbody></table></div>
 <h2>낮 12~15시 신호 (관찰용)</h2>
 <p class="sub">밤과 같은 조건(12·13·14·15시 정각, 직전 4시간 −7%, 거래대금 5억 원 이상)으로 낮 신호를 기록합니다. 실제 매매용이 아니라 지켜보는 용도입니다. 다섯 해 백테스트에서 낮 1순위만 따라 샀다면 1천만 원이 40만 원 수준까지 줄었고, 하 등급을 건너뛰어도 240만 원 수준이었습니다. 1순위 표시는 낮 신호끼리만 따로 고른 것입니다.</p>
-<div class="scroll"><table id="day"><thead><tr><th>시각</th><th>코인</th><th>등급</th><th class="n">4h 하락</th><th class="n">거래량 배수</th><th class="n">24h 거래대금</th><th class="n">매수가</th><th class="n">익절가(매도)</th><th class="n">손절가</th><th>결과</th><th class="n">24h 최고</th></tr></thead><tbody></tbody></table></div>
+<div class="scroll"><table id="day"><thead><tr><th>시각</th><th>코인</th><th>등급</th><th>추가 기준</th><th class="n">4h 하락</th><th class="n">거래량 배수</th><th class="n">24h 거래대금</th><th class="n">매수가</th><th class="n">익절가(매도)</th><th class="n">손절가</th><th>결과</th><th class="n">24h 최고</th></tr></thead><tbody></tbody></table></div>
 <p class="sub">등급은 2018·2019·2022·2023·2026년 백테스트 2,472건으로 만든 점수입니다. 최근 7일 덜 빠졌고, 7일 가격 범위에서 위쪽에 있고, 거래량이 덜 튄 코인일수록 높습니다. 과거 익절이 먼저 나온 비율은 상 59%, 중 54%, 하 45%였고, 하 등급은 표에서 뺐습니다. 하락장인 2022년에는 상 54%, 하 21%로 차이가 컸지만, 2026년에는 60%, 57%, 56%로 차이가 작았습니다. 손익분기가 약 59%라 상 등급도 본전 수준입니다. 1순위는 등급과 별개로 거래량 배수가 가장 낮은 코인입니다. 같은 시각 안에서는 등급 점수 순으로 정렬합니다.</p>
+<p class="sub">추가 기준은 1순위 규칙을 바꾸지 않고 표시만 합니다. "24h평균 통과"는 지금 가격이 최근 24시간 종가 평균보다 5.4% 넘게 아래로 벌어지지 않은 코인입니다. "2~3시"는 2시·3시 정각 신호입니다. 다섯 해 백테스트에서 신호 익절 비율은 지금 시트 51~68%, 24h평균 통과 58~72%, 둘 다 64~76%였습니다. 2026년만 보면 60%, 61%, 64%로 차이가 작았고 통계적으로 확실한 수준은 아니었습니다.</p>
 <p class="sub">거래량 배수는 직전 4시간 거래대금을 그 전 20시간의 4시간 평균으로 나눈 값입니다. 낮을수록 조용히 빠진 코인입니다. 데이터는 새벽 0~3시 정각 직후와 이후 몇 시간마다 갱신을 시도합니다.</p>
 <datalist id="coins"></datalist>
 </main>
@@ -76,7 +77,7 @@ const tag=s=>s.status==='tp'?'<span class="tag hit">익절 '+T(s.ex)+'</span>':s
 const KEY='nightDipV2_j1';let J=[];try{J=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
 const saveJ=()=>{try{localStorage.setItem(KEY,JSON.stringify(J))}catch(e){}},nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const nowLocal=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,16);
-let D=null;const GR={'상':59,'중':54,'하':45},gt=s=>s.grade?`<span class="tag ${s.grade==='상'?'hit':s.grade==='하'?'miss':'open'}">${s.grade} · 과거 ${GR[s.grade]}%</span>`:'<span class="sub">—</span>';
+let D=null;const xb=s=>{const a=s.ma24!=null&&s.ma24>=-5.4,b=+s.t.slice(11,13)>=2&&+s.t.slice(11,13)<=3&&s.sess!=='d';return a&&b?'<span class="tag hit">24h평균·2~3시 둘 다</span>':a?'<span class="tag open">24h평균 통과</span>':b?'<span class="tag open">2~3시</span>':s.ma24==null?'<span class="sub">—</span>':''};const GR={'상':59,'중':54,'하':45},gt=s=>s.grade?`<span class="tag ${s.grade==='상'?'hit':s.grade==='하'?'miss':'open'}">${s.grade} · 과거 ${GR[s.grade]}%</span>`:'<span class="sub">—</span>';
 function render(){
   const cost=parseFloat($('#cost').value)||0,S=D.sigs,P=S.filter(s=>s.pick);
   const L=[...J].sort((a,b)=>(a.at||'').localeCompare(b.at||''));let prev=null;const rows=[];
@@ -90,10 +91,10 @@ function render(){
   $('#coins').innerHTML=[...new Set(S.map(s=>s.name))].map(n=>`<option value="${esc(n)}">`).join('');
   const tbl=L=>{let h='',c='';
   for(const s of [...L].sort((a,b)=>b.t.localeCompare(a.t)||(b.sc??-99)-(a.sc??-99))){
-    if(s.t!==c){c=s.t;h+=`<tr class="d"><td colspan="11">${T(c)} · ${L.filter(z=>z.t===c).length}건${s.alt7!=null?' · 알트 7일 '+pct(s.alt7):''}</td></tr>`}
-    h+=`<tr${s.pick?' class="t"':''}><td>${T(s.t)}${s.pick?' <b>1순위</b>':''}</td><td>${esc(s.name)} <span class="sub">${esc(s.market.slice(4))}</span>${s.warn?'<span class="warn">유의</span>':''}</td><td>${gt(s)}</td><td class="n neg">${pct(s.drop)}</td><td class="n">${s.vs}</td><td class="n">${s.v24}억</td><td class="n">${fmt(s.entry)}</td><td class="n"><b>${fmt(s.tp)}</b></td><td class="n">${fmt(s.sl)}</td><td>${tag(s)}</td><td class="n">${s.mx!=null?fmt(s.mx)+' <span class="sub">'+pct((s.mx/s.entry-1)*100)+'</span>':''}</td></tr>`;
+    if(s.t!==c){c=s.t;h+=`<tr class="d"><td colspan="12">${T(c)} · ${L.filter(z=>z.t===c).length}건${s.alt7!=null?' · 알트 7일 '+pct(s.alt7):''}</td></tr>`}
+    h+=`<tr${s.pick?' class="t"':''}><td>${T(s.t)}${s.pick?' <b>1순위</b>':''}</td><td>${esc(s.name)} <span class="sub">${esc(s.market.slice(4))}</span>${s.warn?'<span class="warn">유의</span>':''}</td><td>${gt(s)}</td><td>${xb(s)}</td><td class="n neg">${pct(s.drop)}</td><td class="n">${s.vs}</td><td class="n">${s.v24}억</td><td class="n">${fmt(s.entry)}</td><td class="n"><b>${fmt(s.tp)}</b></td><td class="n">${fmt(s.sl)}</td><td>${tag(s)}</td><td class="n">${s.mx!=null?fmt(s.mx)+' <span class="sub">'+pct((s.mx/s.entry-1)*100)+'</span>':''}</td></tr>`;
   }
-return h||'<tr><td colspan="11" class="sub">최근 7일 신호가 없습니다.</td></tr>'};
+return h||'<tr><td colspan="12" class="sub">최근 7일 신호가 없습니다.</td></tr>'};
   $('#all tbody').innerHTML=tbl(S.filter(s=>s.sess!=='d'&&s.grade!=='하'&&!s.spike));$('#day tbody').innerHTML=tbl(S.filter(s=>s.sess==='d'&&s.grade!=='하'&&!s.spike));
   $('#msg').textContent=`마지막 갱신 ${D.updatedAt.slice(0,16).replace('T',' ')} KST · 원화마켓 ${D.markets}개 확인`;
 }
