@@ -59,13 +59,13 @@ td input{width:110px;font-size:14px}td input.memo{width:160px}
 <h2 id="preh">예상 후보</h2>
 <p class="sub" id="prem"></p>
 <div class="scroll"><table id="pre"><thead><tr><th>코인</th><th>등급</th><th>추가 기준</th><th class="n">지금 4h 하락</th><th class="n">거래량 배수</th><th class="n">24h 거래대금</th><th class="n">지금 가격</th><th>상태</th></tr></thead><tbody></tbody></table></div>
-<p class="sub">예상 후보는 지금 가격으로 이번 시간이 끝난다고 보고 계산합니다. 4시간 하락이 −4% 이하인 코인을 보여 주고, −7% 이하면 "신호 조건"으로 표시합니다. 그중 거래량 배수가 가장 낮은 코인이 "1순위 예상"입니다. 정각까지 가격이 바뀌면 결과도 달라지고, 실제 매수가는 정각 시가입니다. 밤 0~3시와 낮 12~15시 정각 직전 시간(23~02시, 11~14시)에만 보여 줍니다.</p>
+<p class="sub">예상 후보는 지금 가격으로 이번 시간이 끝난다고 보고 계산합니다. 4시간 하락이 −4% 이하인 코인을 보여 주고, −7% 이하면 "신호 조건"으로 표시합니다. 그중 투자유의와 하 등급을 뺀 코인 가운데 거래량 배수가 가장 낮은 코인이 "1순위 예상"입니다. 정각까지 가격이 바뀌면 결과도 달라지고, 실제 매수가는 정각 시가입니다. 밤 0~3시와 낮 12~15시 정각 직전 시간(23~02시, 11~14시)에만 보여 줍니다.</p>
 <h2>시각별 전체 신호 (밤 0~3시)</h2>
 <div class="scroll"><table id="all"><thead><tr><th>시각</th><th>코인</th><th>등급</th><th>추가 기준</th><th class="n">4h 하락</th><th class="n">거래량 배수</th><th class="n">24h 거래대금</th><th class="n">매수가</th><th class="n">익절가(매도)</th><th class="n">손절가</th><th>결과</th><th class="n">24h 최고</th></tr></thead><tbody></tbody></table></div>
 <h2>낮 12~15시 신호 (관찰용)</h2>
 <p class="sub">밤과 같은 조건(12·13·14·15시 정각, 직전 4시간 −7%, 거래대금 5억 원 이상)으로 낮 신호를 기록합니다. 실제 매매용이 아니라 지켜보는 용도입니다. 다섯 해 백테스트에서 낮 1순위만 따라 샀다면 1천만 원이 40만 원 수준까지 줄었고, 하 등급을 건너뛰어도 240만 원 수준이었습니다. 1순위 표시는 낮 신호끼리만 따로 고른 것입니다.</p>
 <div class="scroll"><table id="day"><thead><tr><th>시각</th><th>코인</th><th>등급</th><th>추가 기준</th><th class="n">4h 하락</th><th class="n">거래량 배수</th><th class="n">24h 거래대금</th><th class="n">매수가</th><th class="n">익절가(매도)</th><th class="n">손절가</th><th>결과</th><th class="n">24h 최고</th></tr></thead><tbody></tbody></table></div>
-<p class="sub">등급은 2018·2019·2022·2023·2026년 백테스트 2,472건으로 만든 점수입니다. 최근 7일 덜 빠졌고, 7일 가격 범위에서 위쪽에 있고, 거래량이 덜 튄 코인일수록 높습니다. 과거 익절이 먼저 나온 비율은 상 59%, 중 54%, 하 45%였고, 하 등급은 표에서 뺐습니다. 하락장인 2022년에는 상 54%, 하 21%로 차이가 컸지만, 2026년에는 60%, 57%, 56%로 차이가 작았습니다. 손익분기가 약 59%라 상 등급도 본전 수준입니다. 1순위는 등급과 별개로 거래량 배수가 가장 낮은 코인입니다. 같은 시각 안에서는 등급 점수 순으로 정렬합니다.</p>
+<p class="sub">등급은 2018·2019·2022·2023·2026년 백테스트 2,472건으로 만든 점수입니다. 최근 7일 덜 빠졌고, 7일 가격 범위에서 위쪽에 있고, 거래량이 덜 튄 코인일수록 높습니다. 과거 익절이 먼저 나온 비율은 상 59%, 중 54%, 하 45%였고, 하 등급도 표에는 보이지만 1순위에서는 뺍니다. 하락장인 2022년에는 상 54%, 하 21%로 차이가 컸지만, 2026년에는 60%, 57%, 56%로 차이가 작았습니다. 손익분기가 약 59%라 상 등급도 본전 수준입니다. 1순위는 등급과 별개로 거래량 배수가 가장 낮은 코인입니다. 같은 시각 안에서는 등급 점수 순으로 정렬합니다.</p>
 <p class="sub">추가 기준은 1순위 규칙을 바꾸지 않고 표시만 합니다. "24h평균 통과"는 지금 가격이 최근 24시간 종가 평균보다 5.4% 넘게 아래로 벌어지지 않은 코인입니다. "2~3시"는 2시·3시 정각 신호입니다. 다섯 해 백테스트에서 신호 익절 비율은 지금 시트 51~68%, 24h평균 통과 58~72%, 둘 다 64~76%였습니다. 2026년만 보면 60%, 61%, 64%로 차이가 작았고 통계적으로 확실한 수준은 아니었습니다.</p>
 <p class="sub">거래량 배수는 직전 4시간 거래대금을 그 전 20시간의 4시간 평균으로 나눈 값입니다. 낮을수록 조용히 빠진 코인입니다. 데이터는 5~10분마다 갱신됩니다.</p>
 <datalist id="coins"></datalist>
@@ -101,9 +101,9 @@ function render(){
     h+=`<tr${s.pick?' class="t"':''}><td>${T(s.t)}${s.pick?' <b>1순위</b>':''}</td><td>${esc(s.name)} <span class="sub">${esc(s.market.slice(4))}</span>${s.warn?'<span class="warn">유의</span>':''}</td><td>${gt(s)}</td><td>${xb(s)}</td><td class="n neg">${pct(s.drop)}</td><td class="n">${s.vs}</td><td class="n">${s.v24}억</td><td class="n">${fmt(s.entry)}</td><td class="n"><b>${fmt(s.tp)}</b></td><td class="n">${fmt(s.sl)}</td><td>${tag(s)}</td><td class="n">${s.mx!=null?fmt(s.mx)+' <span class="sub">'+pct((s.mx/s.entry-1)*100)+'</span>':''}</td></tr>`;
   }
 return h||'<tr><td colspan="12" class="sub">최근 7일 신호가 없습니다.</td></tr>'};
-  $('#all tbody').innerHTML=tbl(S.filter(s=>s.sess!=='d'&&s.grade!=='하'&&!s.spike));$('#day tbody').innerHTML=tbl(S.filter(s=>s.sess==='d'&&s.grade!=='하'&&!s.spike));
-  {const hh=+(D.preAt||'T99').slice(11,13),on=[0,1,2,3,12,13,14,15].includes(hh),Q=(D.pre||[]).filter(p=>p.grade!=='하'&&!p.spike);
-  const ok=Q.filter(p=>p.drop<=-7&&!p.warn),top=ok.length?ok.reduce((a,b)=>a.vs<=b.vs?a:b):null;
+  $('#all tbody').innerHTML=tbl(S.filter(s=>s.sess!=='d'&&!s.spike));$('#day tbody').innerHTML=tbl(S.filter(s=>s.sess==='d'&&!s.spike));
+  {const hh=+(D.preAt||'T99').slice(11,13),on=[0,1,2,3,12,13,14,15].includes(hh),Q=(D.pre||[]).filter(p=>!p.spike);
+  const ok=Q.filter(p=>p.drop<=-7&&!p.warn&&p.grade!=='하'),top=ok.length?ok.reduce((a,b)=>a.vs<=b.vs?a:b):null;
   $('#preh').textContent=on?`예상 후보 (${hh}시 정각 신호, ${hh<12?'밤':'낮 관찰용'})`:'예상 후보';
   $('#prem').textContent=on?`${D.updatedAt.slice(11,16)} 가격 기준 · ${Q.length}개`:'지금은 신호 직전 시간이 아닙니다. 23시~02시, 11시~14시에 표시됩니다.';
   $('#pre tbody').innerHTML=on?(Q.sort((a,b)=>a.drop-b.drop).map(p=>`<tr${p===top?' class="t"':''}><td>${esc(p.name)} <span class="sub">${esc(p.market.slice(4))}</span>${p.warn?'<span class="warn">유의</span>':''}</td><td>${gt(p)}</td><td>${xb({...p,t:D.preAt,sess:hh<12?'n':'d'})}</td><td class="n neg">${pct(p.drop)}</td><td class="n">${p.vs}</td><td class="n">${p.v24}억</td><td class="n">${fmt(p.live)}</td><td>${p===top?'<b>1순위 예상</b>':p.drop<=-7?'<span class="tag open">신호 조건</span>':'<span class="sub">근접</span>'}</td></tr>`).join('')||'<tr><td colspan="8" class="sub">지금은 조건에 가까운 코인이 없습니다.</td></tr>'):'';
