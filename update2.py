@@ -5,6 +5,7 @@
 보유 중이면 새 신호는 건너뛴다. 끝난 신호는 그대로 두고 최근 7일은 다시 계산한다."""
 import json, os, time, urllib.request, urllib.error, datetime as dt, statistics as st
 
+PRE = -0.04  # 예상 후보로 보여 줄 4시간 하락 기준
 DROP, TP, SL, HOLD, VMIN, A7 = -0.07, 0.05, -0.07, 24, 5e8, -0.087
 STABLE = {'KRW-USDT', 'KRW-USDC', 'KRW-RLUSD', 'KRW-USD1', 'KRW-USDS', 'KRW-USDE'}
 API = 'https://api.upbit.com/v1'
@@ -60,7 +61,7 @@ def main():
     nows, since = S(now), S(now - dt.timedelta(days=7))
     mk = [x for x in get(API + '/market/all?isDetails=true')
           if x['market'].startswith('KRW-') and x['market'] not in STABLE]
-    B, sigs = {}, []
+    B, sigs, pre = {}, [], []
     for x in mk:
         try: h = bars(x['market'])
         except Exception: continue
@@ -99,6 +100,17 @@ def main():
                 if n == HOLD:
                     j = k + HOLD - 1; s.update(status='exp', ex=h[j][0], ret=round(h[j][4] / ep - 1, 4))
             sigs.append(s)
+        # 예상 후보: 지금 진행 중인 봉까지 4시간 하락을 계산해, 이번 봉이 지금 가격으로 끝나면 다음 정각 신호가 될지 본다
+        if len(h) >= 169 and h[-1][0] == S(now.replace(minute=0, second=0, microsecond=0)):
+            c1, v24 = h[-1][4], sum(z[5] for z in h[-24:]); drop = c1 / h[-4][1] - 1
+            if v24 >= VMIN and drop <= PRE:
+                vs = sum(z[5] for z in h[-4:]) / (sum(z[5] for z in h[-24:-4]) / 5 + 1)
+                lo, hi = min(z[3] for z in h[-168:]), max(z[2] for z in h[-168:])
+                sc, gr = grade(dict(ret7=c1 / h[-168][4] - 1, pos7=(c1 - lo) / (hi - lo + 1e-12), vs=vs))
+                pk = max(z[2] for z in h[-24:])
+                pre.append(dict(market=x['market'], name=x['korean_name'], warn=warn, drop=round(drop * 100, 2), v24=round(v24 / 1e8, 1),
+                                vs=round(vs, 2), sc=sc, grade=gr, live=c1, ma24=round((c1 / (sum(z[4] for z in h[-24:]) / 24) - 1) * 100, 2),
+                                spike=pk / h[-24][1] - 1 >= 0.5 and c1 / pk - 1 <= -0.25))
 
     def alt7(t):  # t 시각 직전 봉 기준 알트 7일 수익률 중간값
         r = []
@@ -137,7 +149,8 @@ def main():
       if sess == 'n': nhold = hold
     cur = S(now.replace(minute=0, second=0, microsecond=0))
     json.dump({'updatedAt': nows, 'markets': len(mk), 'now': {'alt7': alt7(S(now.replace(minute=0, second=0, microsecond=0) + H1)), 'bvs': btcvs(S(now.replace(minute=0, second=0, microsecond=0) + H1))},
-               'holding': nhold, 'sigs': allsig},
+               'holding': nhold, 'sigs': allsig,
+               'preAt': S(now.replace(minute=0, second=0, microsecond=0) + H1), 'pre': sorted(pre, key=lambda p: p['drop'])},
               open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
     print(nows, 'markets', len(mk), 'sigs', len(sigs), 'hold', nhold, cur)
 
