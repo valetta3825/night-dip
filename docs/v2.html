@@ -53,9 +53,9 @@ td input{width:110px;font-size:14px}td input.memo{width:160px}
 <p class="sub">0·1·2·3시 정각마다, 직전 4시간 동안 −7% 넘게 빠지고 24시간 거래대금이 5억 원 이상인 업비트 원화 코인을 찾습니다. 그중 직전 4시간 거래량이 평소보다 가장 덜 늘어난 코인 1개를 그 시각 시가로 샀다고 보고, 익절 +5%·손절 −7%·최대 24시간으로 추적합니다. 들고 있는 동안 나온 신호는 건너뜁니다. 투자유의 코인은 1순위에서 뺍니다. 하 등급 코인과 급등 후 하락 코인(24시간 안에 +50% 넘게 올랐다가 고점에서 25% 넘게 빠진 코인)은 1순위에서도 표에서도 뺍니다. <a href="index.html">새벽 1시 시트로</a></p>
 <p id="msg">불러오는 중…</p>
 <h2>내 매매 기록</h2>
-<div class="bar"><button id="add">+ 기록 추가</button><label>왕복 비용 % <input id="cost" type="number" step="0.05" value="0.1" style="width:80px"></label></div>
+<div class="bar"><button id="add">+ 기록 추가</button><label>시작 잔고(원) <input id="start" type="text" inputmode="decimal" style="width:140px"></label><label>왕복 비용 % <input id="cost" type="number" step="0.05" value="0.1" style="width:80px"></label></div>
 <div class="scroll"><table id="led"><thead><tr><th>매수 시각</th><th>코인</th><th>매수가</th><th class="n">익절가 +5%</th><th class="n">손절가 −7%</th><th>매도가</th><th class="n">수익률</th><th>매매 후 잔고(원)</th><th class="n">잔고 변화</th><th></th></tr></thead><tbody></tbody></table></div>
-<p class="sub">시각, 코인, 매수가, 매도가, 잔고를 직접 적습니다. 익절가와 손절가는 내가 적은 매수가로 계산합니다. 입력한 내용은 지금 쓰는 브라우저에만 저장됩니다.</p>
+<p class="sub">시각, 코인, 매수가, 매도가를 적으면 매매 후 잔고가 시작 잔고(또는 직전 잔고)에 수익률을 곱해 자동으로 계산됩니다. 잔고 칸에 직접 숫자를 넣으면 그 값이 우선하고, 다음 줄부터는 그 값을 기준으로 이어서 계산합니다. 잔고 칸을 비우면 다시 자동 계산으로 돌아갑니다. 익절가와 손절가는 내가 적은 매수가로 계산합니다. 입력한 내용은 지금 쓰는 브라우저에만 저장됩니다.</p>
 <h2>시각별 전체 신호 (밤 0~3시)</h2>
 <div class="scroll"><table id="all"><thead><tr><th>시각</th><th>코인</th><th>등급</th><th>추가 기준</th><th class="n">4h 하락</th><th class="n">거래량 배수</th><th class="n">24h 거래대금</th><th class="n">매수가</th><th class="n">익절가(매도)</th><th class="n">손절가</th><th>결과</th><th class="n">24h 최고</th></tr></thead><tbody></tbody></table></div>
 <h2>낮 12~15시 신호 (관찰용)</h2>
@@ -77,15 +77,17 @@ const tag=s=>s.status==='tp'?'<span class="tag hit">익절 '+T(s.ex)+'</span>':s
 const KEY='nightDipV2_j1';let J=[];try{J=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
 const saveJ=()=>{try{localStorage.setItem(KEY,JSON.stringify(J))}catch(e){}},nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const nowLocal=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,16);
-let D=null;const xb=s=>{const a=s.ma24!=null&&s.ma24>=-5.4,b=+s.t.slice(11,13)>=2&&+s.t.slice(11,13)<=3&&s.sess!=='d';return a&&b?'<span class="tag hit">24h평균·2~3시 둘 다</span>':a?'<span class="tag open">24h평균 통과</span>':b?'<span class="tag open">2~3시</span>':s.ma24==null?'<span class="sub">—</span>':''};const GR={'상':59,'중':54,'하':45},gt=s=>s.grade?`<span class="tag ${s.grade==='상'?'hit':s.grade==='하'?'miss':'open'}">${s.grade} · 과거 ${GR[s.grade]}%</span>`:'<span class="sub">—</span>';
+let D=null;let START=localStorage.getItem('nightDipV2_start')??'10000000';const xb=s=>{const a=s.ma24!=null&&s.ma24>=-5.4,b=+s.t.slice(11,13)>=2&&+s.t.slice(11,13)<=3&&s.sess!=='d';return a&&b?'<span class="tag hit">24h평균·2~3시 둘 다</span>':a?'<span class="tag open">24h평균 통과</span>':b?'<span class="tag open">2~3시</span>':s.ma24==null?'<span class="sub">—</span>':''};const GR={'상':59,'중':54,'하':45},gt=s=>s.grade?`<span class="tag ${s.grade==='상'?'hit':s.grade==='하'?'miss':'open'}">${s.grade} · 과거 ${GR[s.grade]}%</span>`:'<span class="sub">—</span>';
 function render(){
   const cost=parseFloat($('#cost').value)||0,S=D.sigs,P=S.filter(s=>s.pick);
-  const L=[...J].sort((a,b)=>(a.at||'').localeCompare(b.at||''));let prev=null;const rows=[];
+  const L=[...J].sort((a,b)=>(a.at||'').localeCompare(b.at||''));const st0=parseFloat(String(START).replace(/,/g,''));let prev=st0>0?st0:null;const rows=[];
   for(const e of L){
-    const buy=parseFloat(e.buy),sell=parseFloat(e.sell),bal=e.bal!==''&&e.bal!=null?parseFloat(e.bal):null;
-    const r=buy>0&&sell>0?(sell/buy-1)*100-cost:null,ch=bal!=null&&!isNaN(bal)&&prev!=null?(bal/prev-1)*100:null;if(bal!=null&&!isNaN(bal))prev=bal;
+    const buy=parseFloat(e.buy),sell=parseFloat(e.sell),man=e.bal!==''&&e.bal!=null&&!isNaN(parseFloat(e.bal))?parseFloat(e.bal):null;
+    const r=buy>0&&sell>0?(sell/buy-1)*100-cost:null,auto=man==null&&r!=null&&prev!=null?prev*(1+r/100):null,bal=man??auto;
+    const ch=bal!=null&&prev!=null?(bal/prev-1)*100:null;if(bal!=null)prev=bal;
+    e._auto=auto;
     const inp=(f,type,w,ph)=>`<input data-id="${e.id}" data-f="${f}" type="${type}" value="${esc(f==='bal'&&e[f]!==''&&!isNaN(parseFloat(e[f]))?Number(e[f]).toLocaleString('ko-KR',{maximumFractionDigits:2}):e[f])}" placeholder="${ph}" style="width:${w}px"${type==='number'?' inputmode="decimal" step="any"':f==='bal'?' inputmode="decimal"':''}${f==='coin'?' list="coins"':''}>`;
-    rows.unshift(`<tr><td>${inp('at','datetime-local',190,'')}</td><td>${inp('coin','text',140,'코인')}</td><td>${inp('buy','number',110,'매수가')}</td><td class="n"><b>${buy>0?fmt(buy*1.05):''}</b></td><td class="n">${buy>0?fmt(buy*0.93):''}</td><td>${inp('sell','number',110,'매도가')}</td><td class="n">${r!=null?`<span class="${r>=0?'pos':'neg'}">${pct(r)}</span>`:''}</td><td>${inp('bal','text',140,'예: 10,000,000')}</td><td class="n">${ch!=null?`<span class="${ch>=0?'pos':'neg'}">${pct(ch)}</span>`:''}</td><td><button data-del="${e.id}" aria-label="이 기록 삭제">삭제</button></td></tr>`);
+    rows.unshift(`<tr><td>${inp('at','datetime-local',190,'')}</td><td>${inp('coin','text',140,'코인')}</td><td>${inp('buy','number',110,'매수가')}</td><td class="n"><b>${buy>0?fmt(buy*1.05):''}</b></td><td class="n">${buy>0?fmt(buy*0.93):''}</td><td>${inp('sell','number',110,'매도가')}</td><td class="n">${r!=null?`<span class="${r>=0?'pos':'neg'}">${pct(r)}</span>`:''}</td><td>${inp('bal','text',140,e._auto!=null?Math.round(e._auto).toLocaleString('ko-KR'):(r==null?'매도 후 자동':'시작 잔고 필요'))}${e._auto!=null?'<div class="sub" style="font-size:12px">수익률로 자동 계산</div>':man!=null?'<div class="sub" style="font-size:12px">직접 입력</div>':''}</td><td class="n">${ch!=null?`<span class="${ch>=0?'pos':'neg'}">${pct(ch)}</span>`:''}</td><td><button data-del="${e.id}" aria-label="이 기록 삭제">삭제</button></td></tr>`);
   }
   $('#led tbody').innerHTML=rows.join('')||'<tr><td colspan="10" class="sub">아직 기록이 없습니다. "+ 기록 추가"를 누르세요.</td></tr>';
   $('#coins').innerHTML=[...new Set(S.map(s=>s.name))].map(n=>`<option value="${esc(n)}">`).join('');
@@ -100,6 +102,7 @@ return h||'<tr><td colspan="12" class="sub">최근 7일 신호가 없습니다.<
 }
 fetch('data2.json?'+Date.now()).then(r=>r.json()).then(d=>{D=d;render()}).catch(()=>{$('#msg').textContent='데이터를 불러오지 못했습니다.'});
 $('#cost').addEventListener('input',()=>D&&render());
+$('#start').value=Number(START).toLocaleString('ko-KR');$('#start').addEventListener('change',e=>{START=e.target.value.replace(/[,\s]/g,'');try{localStorage.setItem('nightDipV2_start',START)}catch(x){}e.target.value=START?Number(START).toLocaleString('ko-KR'):'';D&&render()});
 // 예전 형식(시각별 코인·잔고) 기록이 있으면 한 번 옮긴다
 try{const o=JSON.parse(localStorage.getItem('nightDipV2_v1')||'null');if(o&&!J.length){for(const [t,m] of Object.entries(o))J.push({id:nid(),at:t.slice(0,16),coin:m.coin||'',buy:'',sell:'',bal:m.bal||''});saveJ()}}catch(e){}
 $('#add').addEventListener('click',()=>{J.push({id:nid(),at:nowLocal(),coin:'',buy:'',sell:'',bal:''});saveJ();D&&render()});
