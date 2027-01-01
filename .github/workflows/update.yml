@@ -1,8 +1,8 @@
 name: update
 on:
   schedule:
-    # 10분마다 (맥이 잠들어 있을 때 대신 갱신, GitHub 예약은 늦거나 빠질 수 있음)
-    - cron: '3,13,23,33,43,53 * * * *'
+    # 5분마다 (맥이 잠들어 있을 때 대신 갱신, GitHub 예약은 늦거나 빠질 수 있음)
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
