@@ -67,10 +67,11 @@ def main():
         B[x['market']] = h
         if x['market'] == 'KRW-BTC': continue
         warn = bool((x.get('market_event') or {}).get('warning'))
-        last = -99
-        for k in range(24, len(h)):
+        for sess, hrs in (('n', (0, 1, 2, 3)), ('d', (12, 13, 14, 15))):  # 밤 / 낮(관찰용), 코인 중복 제거는 따로
+          last = -99
+          for k in range(24, len(h)):
             t = h[k][0]
-            if t < since or int(t[11:13]) > 3: continue
+            if t < since or int(t[11:13]) not in hrs: continue
             if P(h[k - 1][0]) != P(t) - H1: continue  # 바로 앞 봉이 비어 있으면 건너뜀
             v24 = sum(z[5] for z in h[k - 24:k])
             drop = h[k - 1][4] / h[k - 4][1] - 1
@@ -84,7 +85,7 @@ def main():
             s = dict(t=t, market=x['market'], name=x['korean_name'], warn=warn, drop=round(drop * 100, 2),
                      v24=round(v24 / 1e8, 1), vs=round(vs, 2), sc=sc, grade=gr,
                      entry=ep, tp=float('%.6g' % (ep * (1 + TP))), sl=float('%.6g' % (ep * (1 + SL))),
-                     status='open', ex=None, ret=None, mx=None, live=h[-1][4])
+                     status='open', ex=None, ret=None, mx=None, live=h[-1][4], sess=sess)
             n = 0
             for j in range(k, min(k + HOLD, len(h))):
                 if P(h[j][0]) + H1 > now: break  # 아직 안 끝난 봉
@@ -119,21 +120,23 @@ def main():
         p = prev.get((s['t'], s['market']))
         if p and p['status'] != 'open': s.update({q: p[q] for q in ('status', 'ex', 'ret', 'mx', 'alt7', 'bvs') if q in p})
     allsig = sorted(keep + sigs, key=lambda s: (s['t'], s['vs']))
-    # 1순위: 보유 중이 아닐 때 그 시각 후보 중 거래량 배수가 가장 낮은 1개 (투자유의 제외)
-    free = ''; hold = False
-    for s in allsig: s['pick'] = False
-    for t in sorted({s['t'] for s in allsig}):
+    # 1순위: 보유 중이 아닐 때 그 시각 후보 중 거래량 배수가 가장 낮은 1개 (투자유의·하 등급 제외)
+    for s in allsig: s['pick'] = False; s.setdefault('sess', 'n')
+    for sess in ('n', 'd'):
+      free = ''; hold = False; ss = [s for s in allsig if s['sess'] == sess]
+      for t in sorted({s['t'] for s in ss}):
         if hold or t <= free: continue
-        c = [s for s in allsig if s['t'] == t and not s['warn']]
+        c = [s for s in ss if s['t'] == t and not s['warn'] and s.get('grade') != '하']  # 투자유의·하 등급 제외
         if not c: continue
         p = min(c, key=lambda s: s['vs']); p['pick'] = True
         if p['status'] == 'open': hold = True
         else: free = p['ex']
+      if sess == 'n': nhold = hold
     cur = S(now.replace(minute=0, second=0, microsecond=0))
     json.dump({'updatedAt': nows, 'markets': len(mk), 'now': {'alt7': alt7(S(now.replace(minute=0, second=0, microsecond=0) + H1)), 'bvs': btcvs(S(now.replace(minute=0, second=0, microsecond=0) + H1))},
-               'holding': hold, 'sigs': allsig},
+               'holding': nhold, 'sigs': allsig},
               open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
-    print(nows, 'markets', len(mk), 'sigs', len(sigs), 'hold', hold, cur)
+    print(nows, 'markets', len(mk), 'sigs', len(sigs), 'hold', nhold, cur)
 
 
 main()
