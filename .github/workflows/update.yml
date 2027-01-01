@@ -1,12 +1,8 @@
 name: update
 on:
   schedule:
-    # GitHub 예약은 늦거나 빠질 수 있어 새벽 1시대에 네 번 시도한다 (KST 01:02, 01:17, 01:32, 01:47)
-    - cron: '20,40 15 * * *'  # KST 00:20, 00:40 후보 목록
-    - cron: '3 3,4,5,6 * * *'  # KST 12~15시 낮 관찰 신호
-    - cron: '2,17,32,47 16 * * *'
-    # 나머지 봉 마감 후 (KST 05:23, 09:23, 13:23, 17:23, 21:23)
-    - cron: '23 20,0,4,8,12 * * *'
+    # 10분마다 (맥이 잠들어 있을 때 대신 갱신, GitHub 예약은 늦거나 빠질 수 있음)
+    - cron: '3,13,23,33,43,53 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -25,4 +21,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/data.json docs/data2.json
-          git diff --cached --quiet || (git commit -m "data $(TZ=Asia/Seoul date +%F_%H%M)" && git pull --rebase && git push)
+          git diff --cached --quiet || (git commit -m "data $(TZ=Asia/Seoul date +%F_%H%M)" && git pull --rebase -X theirs && git push)
